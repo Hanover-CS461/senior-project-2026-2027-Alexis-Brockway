@@ -14,6 +14,62 @@ Two rules for keeping this useful:
 
 ---
 
+## Dec 1, 2026 (evening) — sign-in: what a box can and cannot check
+
+Two questions, one afternoon: *"make sure it's a real email"* and *"so people can't hack
+the site by putting whatever they want in those boxes."*
+
+**The hacking half was already true, and it was worth proving rather than reassuring.**
+The login page sends `{ email, password }` as JSON to PostgREST, which parameterizes
+everything, so a quote in the email box is a character, not SQL. React prints text as
+text — `dangerouslySetInnerHTML` appears zero times in `app/src`, and `templates.ts` builds
+the decision letters as `text:` rather than `html:` — so a `<script>` in the name box is a
+silly name. And behind all of it, RLS means a junk account is an *inactive reader* who can
+read nothing (decision 19). What was actually missing was ordinary validation: no
+`required`, no length cap, no format check beyond the browser's `type="email"`, and a
+password policy of "six characters, no complexity".
+
+**What shipped.** `lib/loginForm.ts` — Zod schemas used by `/login` and the reset form:
+trimmed address that must look like one, name 1–100, password 8–72. The 72 ceiling is
+bcrypt, not style: it hashes 72 bytes and silently drops the rest, so a 100-character
+password would look accepted and behave like a 72-character one. Errors render under their
+own box (`PasswordField` grew an `error` prop that deliberately renders *outside* the
+`<label>` — anything labelable inside a label becomes part of its accessible name, the same
+trap as the Show/Hide toggle), `noValidate` on the form so one voice speaks, and Supabase's
+developer strings are translated (`friendlyAuthError`) with unknowns passed through rather
+than hidden. The reset page uses the same rule, and `joinClub` now clamps the name instead
+of letting a CHECK reject the insert — a rejected insert leaves an account with no member
+row at all.
+
+**The one rule that looks like an omission.** `signInSchema` checks only that a password
+was typed. Every account made under the old six-character policy still exists; enforcing
+the new minimum at sign-in would lock those members out of their own accounts. There is a
+unit test named for exactly that, so a future tightening trips it.
+
+**"Real" needed a decision, not a regex.** The live project answers `mailer_autoconfirm:
+true` — sign-up hands out a session for `asdf@asdf.com`. Turning confirmation on is the only
+honest check, and it is deliberately deferred to the session that deploys `send-letters` and
+sets the Resend key (#8): the built-in mailer is rate-limited and does not reliably reach a
+stranger, and unlike a pending reader, an unconfirmed account has **no Chief override**. An
+empty promise ("check your email") is worse than an honest one, so the copy still says
+"Account created — now sign in below."
+
+**Proof.** `e2e/login-validation.spec.ts` (4 tests): a made-up address and weak password
+produce both messages and **zero** requests to `/auth/v1/` (so the guard spec cannot itself
+write a row — the suites stay read-only); the message is `aria-invalid`-linked and clears
+on edit; an empty sign-in password asks for one without a request; and at 390px the longest
+message adds no horizontal overflow. `npm test` 146 (16 new in `loginForm.test.ts`), e2e 25,
+lint/tsc clean, `acceptance.sh` 8/8 green at 18:06 UTC.
+
+**Left for the user, recorded in `AGENTS.md` §8:** the live policy is still 6 until a
+Management API `PATCH` (or two dashboard fields) sets 8 + letters-and-digits;
+`20261201000000_member_text_limits.sql` needs a paste, and ends with its own proof; and
+`enable_confirmations` waits for the Resend key. Stated plainly in decision 26: none of
+this stops a script from making thirty junk accounts in five minutes — join-with-a-code or
+a captcha is the answer to that, and the pending-reader gate is why it can wait.
+
+---
+
 ## Dec 1, 2026 — the submit form's real bug, and letters live except the sending
 
 **The bug was a session, not a database.** A writer testing `/submit` got *"new row

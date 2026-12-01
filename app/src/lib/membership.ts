@@ -1,4 +1,5 @@
 import type { MemberRole } from '../data/members'
+import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from './loginForm'
 
 export interface MemberRow {
   user_id: string
@@ -47,10 +48,19 @@ export async function joinClub(
   const existing = await client.findMember(user.id)
   if (existing) return existing
 
+  // The caps match `20261201000000_member_text_limits.sql`. They are applied
+  // here as well as in the form because this row is built from
+  // `user_metadata.name`, which a hand-rolled sign-up can set to anything — a
+  // CHECK constraint would then refuse the insert and leave the account with no
+  // member row at all. Trimming a stranger's name is the kinder failure.
+  const name = (user.name?.trim() || user.email?.trim() || '').slice(
+    0,
+    MAX_NAME_LENGTH,
+  )
   const base = {
     user_id: user.id,
-    name: user.name ?? user.email ?? '',
-    email: user.email ?? '',
+    name,
+    email: (user.email ?? '').trim().slice(0, MAX_EMAIL_LENGTH),
   }
 
   // `active` is sent explicitly rather than left to the column default, so the

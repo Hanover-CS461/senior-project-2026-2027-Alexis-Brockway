@@ -155,8 +155,39 @@ email = '…';`.
 **Dev email confirmation:** Supabase confirms emails by default, which breaks fake
 test accounts. Either confirm via SQL (`update auth.users set email_confirmed_at =
 now(), confirmation_token = '' where email = '<email>';`) or turn off "Confirm email"
-under Authentication → Providers → Email. Live state as of Nov 5: **off**
-(`mailer_autoconfirm: true`), so sign-up returns a live session immediately.
+under Authentication → Providers → Email. Live state as of **Dec 1: off**
+(`mailer_autoconfirm: true`), so sign-up returns a live session immediately. That is
+deliberate, not stale — see decision 26: the switch is flipped in the session that
+deploys `send-letters` and sets the Resend key, because a confirmation link from the
+built-in mailer does not reliably reach a stranger, and a Chief **cannot** approve an
+unconfirmed account.
+
+**Editing `config.toml` does not change the live auth policy.** Only `site_url`, the
+redirect allow-list and similar are ever read from this file, and only by a `db push`
+that has never worked here. The password policy, the sign-up toggle and email
+confirmation live in the **dashboard**, so `[auth] minimum_password_length = 8` in the
+repo is documentation of intent until the same number is set on the project. Read the
+live state in one anonymous request — no key needed beyond the publishable one:
+
+```bash
+curl -s "$VITE_SUPABASE_URL/auth/v1/settings" -H "apikey: $VITE_SUPABASE_ANON_KEY"
+# mailer_autoconfirm, disable_signup, external.email — but NOT the password policy
+```
+
+The password policy has no anonymous endpoint. Set it with a short-lived personal
+access token (preferred over the dashboard form, which has reported "Saved" without
+saving) and re-read it in the same call:
+
+```bash
+curl -s -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
+  -H "Authorization: Bearer $SBP_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"minimum_password_length": 8, "password_requirements": "lower_upper_letters_digits"}'
+```
+
+Then `GET` the same URL and read the two fields back. **Existing passwords are not
+retested**, so raising the minimum locks nobody out — which is exactly why
+`signInSchema` in `lib/loginForm.ts` checks only that a password was typed: an account
+made under the old six-character rule must still be able to open itself.
 
 **Anything that routes on the role must wait for the member row.** `member` is null
 both *before* the lookup finishes and for a session that has no `members` row, so a

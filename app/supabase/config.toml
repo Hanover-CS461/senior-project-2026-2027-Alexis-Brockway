@@ -185,10 +185,16 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+#
+# 8 with letters and digits is what app/src/lib/loginForm.ts enforces in the
+# form, so the two agree and the refusal reads as a sentence next to the field.
+# NOTE: this file does not deploy the setting — the live project keeps whatever
+# its dashboard says until the same values are set there or with a Management API
+# PATCH. Existing passwords keep working; the rule applies to new ones.
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-password_requirements = ""
+password_requirements = "lower_upper_letters_digits"
 
 # Configure passkey sign-ins.
 # [auth.passkey]
@@ -229,6 +235,14 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
+#
+# Deliberately still false, and it is a decision rather than an oversight. Turning
+# it on is the only real "is that address real" check, but the built-in mailer is
+# rate-limited and will not reliably reach a stranger — and unlike a pending
+# reader, a Chief Editor cannot wave an unconfirmed account through. So the switch
+# is flipped in the session that deploys send-letters and sets RESEND_API_KEY /
+# FROM_EMAIL (issue #8), when a confirmation link actually arrives. Until then the
+# form's format check plus the pending-reader gate are what stand in for it.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false

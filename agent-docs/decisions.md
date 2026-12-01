@@ -155,6 +155,53 @@ deliberately and record the new one — don't quietly edit the old text.
 
 ---
 
+26. **A box is not a fence — the form checks what the database checks, and neither can
+    prove an address is real** (Dec 1). Two questions arrived together: *is that a real
+    email address*, and *can someone hack the site by typing anything into those boxes*.
+    They have different answers, and saying so is most of the work.
+
+    *Nothing was hackable, and nothing was checked.* The first half is why this was not
+    an emergency: supabase-js sends the values as data, PostgREST never concatenates
+    them into SQL, and RLS is the boundary behind it — typing `'; drop table
+    submissions; --` into the email field is a string that fails a format test, not an
+    attack. React prints text as text (`dangerouslySetInnerHTML` appears zero times in
+    the tree, and the decision letters are plain text, `text:` not `html:`), so a
+    `<script>` in the name field is a silly name. The second half is the real gap: the
+    page had no check at all beyond the browser's `type="email"`, and no `required`,
+    and no length cap — so `asdf@asdf.com` failed nothing, and a script could post a
+    megabyte into `members.name`.
+
+    *One rule, two places.* `lib/loginForm.ts` holds the Zod schemas the page and the
+    reset form both use — trimmed email, name 1–100, password 8–72 — and
+    `20261201000000_member_text_limits.sql` puts the same two caps on `members` as a
+    CHECK. The form is the courtesy; the database is the rule, which is where this
+    project has put every other rule. Sign-in deliberately checks **only** that a
+    password was typed: accounts made under the old six-character policy still exist,
+    and a rule that locks a member out of their own account is not a security
+    improvement.
+
+    *Eighty characters or seventy-two.* bcrypt hashes the first 72 bytes and drops the
+    rest, so a longer password *looks* accepted and then behaves like its first 72
+    characters. Refusing it is kinder than truncating it.
+
+    *"Real" is one thing a form cannot check.* Only a confirmation link can — and it is
+    still off, deliberately. The built-in mailer is rate-limited and does not reliably
+    reach a stranger's inbox, while an unconfirmed account has no Chief override: turn
+    it on early and a real new reader is simply locked out. So the toggle is flipped in
+    the session that deploys `send-letters` and sets `RESEND_API_KEY` (issue #8), when
+    the link actually arrives. Until then a made-up address buys an inactive reader who
+    can read nothing (decision 19) — clutter in the Staff tab, not access to anything.
+
+    *Stated plainly:* none of this stops a script from creating thirty junk accounts in
+    five minutes. The answer to that is the join-with-a-code item in the plan (or a
+    Turnstile captcha), which is a different decision — and the pending-reader gate
+    already makes such an account harmless, which is why it can wait. Proven rather than
+    argued: `e2e/login-validation.spec.ts` types a made-up address and a weak password,
+    asserts both messages, and asserts **zero** requests reached `/auth/v1/` — so the
+    spec that guards the rule also proves it writes nothing.
+
+---
+
 ## Appendix — glossary (full)
 
 `AGENTS.md` §11 keeps the short list an agent needs constantly. The rest:

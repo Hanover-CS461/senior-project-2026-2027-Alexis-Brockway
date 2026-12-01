@@ -76,6 +76,15 @@ The narrative is in `agent-docs/history.md`.
 
 **Facts worth knowing before you trust a green light:**
 
+- **Sign-in is checked in the browser now (Dec 1, decision 26).** `lib/loginForm.ts`
+  holds the Zod schemas: trimmed address that must look like one, name 1–100, password
+  8–72 (bcrypt drops anything past 72 bytes). The messages sit under their own box, and
+  sign-in checks *only* that a password was typed — an account made under the old
+  six-character rule must still open itself. **The live password policy is still 6 with
+  no complexity**: `config.toml` is documentation of intent, not a deploy (`gotchas.md`
+  §2). Email confirmation is still OFF on purpose, and is flipped in the session that
+  deploys `send-letters` and sets the Resend key.
+
 - **Schema changes reach production by paste.** The Supabase CLI has never been *linked*
   on this machine (no DB password), so the order is: write the migration → commit → *user
   pastes* → push. **Edge Functions and secrets are the exception:** `--project-ref` plus a
@@ -186,12 +195,12 @@ proved. `STATUS.md` keeps the live list with owners.
 | `app/` | **The app** | React + Vite + TS submission manager |
 | `app/src/pages/` | Current | HomePage, GenrePage, GenreRulesPage, SubmitPage, LoginPage, ForgotPasswordPage, ResetPasswordPage, ReaderQueuePage, ReaderSubmissionPage, EditorDashboardPage, EditorSubmissionPage |
 | `app/src/components/` | Current | `RequireAuth.tsx` (route guard), `MemberManager.tsx` (staff admin), `ExportPanel.tsx` (CSV export), `LetterOutbox.tsx` (the Letters panel and tab), `DemoAccessBox.tsx` (the only module holding the published demo logins), `PasswordField.tsx` (input + Show/Hide toggle) |
-| `app/src/lib/` | Current | `supabase.ts` (client + `authLinkError`), `auth.tsx` (`useAuth`/`memberLoading`/recovery flag), `appUrl.ts`, `authLink.ts`, `roles.ts`, `staffs.ts`, `assignments.ts`, `statuses.ts`, `membership.ts`, `csv.ts` + `exportData.ts`, `download.ts`, `outbox.ts` + `emailOutbox.ts` (letter kinds, queue, send invoke), `demoAccounts.ts`, `demoMode.ts`, `scrub.ts` |
+| `app/src/lib/` | Current | `supabase.ts` (client + `authLinkError`), `auth.tsx` (`useAuth`/`memberLoading`/recovery flag), `appUrl.ts`, `authLink.ts`, `roles.ts`, `staffs.ts`, `assignments.ts`, `statuses.ts`, `membership.ts`, `loginForm.ts` (the sign-in/sign-up rules, cited by decision 26), `csv.ts` + `exportData.ts`, `download.ts`, `outbox.ts` + `emailOutbox.ts` (letter kinds, queue, send invoke), `demoAccounts.ts`, `demoMode.ts`, `scrub.ts` |
 | `app/src/data/` | Current | `genres.ts` (real Kennings rules — source of truth), `members.ts` (roles + types) |
 | `app/supabase/migrations/` | **Canonical** | Versioned schema (tables, functions, RLS, storage, audit) |
 | `app/supabase/seed.sql` | Current | Six sample submissions + authors (`on conflict do nothing`), applied to the live project |
 | `app/supabase/demo-reset.sql` | Current | Paste-to-undo for a vandalised demo (see §7) |
-| `app/e2e/` | Current | Playwright specs: public submission, blind review, editor gating, authenticated roles, password recovery, password toggle, metadata scrubbing |
+| `app/e2e/` | Current | Playwright specs: public submission, blind review, editor gating, authenticated roles, password recovery, password toggle, sign-in validation (asserts a made-up address sends **zero** requests), metadata scrubbing |
 | `app/supabase/tests/rls.test.sql` | Current | pgTAP policy tests (needs Docker) |
 | `app/supabase/functions/` | **Current** | `send-letters/` — the only code that holds the Resend key: drains `email_outbox`, `dryRun` previews the text. Setup in its `README.md`. Upload routing still planned |
 | `docs/` | **Live site** | Jekyll site deployed to GitHub Pages; `index.md` links the app at `/app/` |
@@ -337,6 +346,14 @@ deploy pipeline / frontier operations. Read it before touching auth, uploads, or
   not widen the policies to `authenticated` — and since Dec 1 `/submit` says *"You can't
   submit while signed in"* with one button that signs out and returns the same URL. Test
   the form in a private window. Full entry: `gotchas.md` §7.
+- **The rules live in `lib/loginForm.ts`, and sign-in checks almost nothing.** One Zod
+  schema pair, used by `/login` and the reset form: a trimmed address that must look like
+  one, name 1–100, password 8–72. Sign-in checks only that a *password was typed* — an
+  account made before the rule changed must still open itself, so do not tighten
+  `signInSchema`. The matching database caps are in
+  `20261201000000_member_text_limits.sql`, and `joinClub` clamps the name rather than
+  letting the CHECK refuse the insert (a refused insert would leave the account with no
+  member row at all).
 - **A CSV is executable content.** Exported cells get an apostrophe prefix when they
   start with `=`, `+`, `-` or `@` (`escapeCell()` in `lib/csv.ts`).
 - **A `<select>` is not a safe control for an irreversible action** (a wheel-scroll
@@ -420,6 +437,23 @@ Activate, which is why the `member_audit` row names a real chief and not the dem
 with no `members` row (needs a service-role key); and, after the deadline, scoping the
 Advisor role and author-reveal timing.
 
+**New, Dec 1 — sign-in hardening (no issue number; decision 26).** Shipped in the app:
+`lib/loginForm.ts` schemas, inline messages, `PasswordField` errors outside the label,
+the same rule on the reset form, `joinClub` clamping, and `e2e/login-validation.spec.ts`.
+**Three things are still yours to run**, in the order worth doing:
+
+1. **The live password policy** is still 6 with no complexity — `config.toml` does not
+   deploy it. Either paste a short-lived `sbp_…` token and the agent makes one
+   `PATCH /v1/projects/<ref>/config/auth` (`minimum_password_length: 8`,
+   `password_requirements: lower_upper_letters_digits`) and reads it back, or set the two
+   fields on the dashboard and re-read them. Exact recipe: `gotchas.md` §2.
+2. **Paste `20261201000000_member_text_limits.sql`** — the `members.name` /
+   `members.email` caps. The file ends with its own proof (a catalog read plus a refusal
+   test that writes nothing), so expect one notice ending *"— good"*.
+3. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
+   Resend key, so the link actually reaches a stranger. Not before: a Chief cannot
+   approve an unconfirmed account.
+
 Issues **#1–#5 are closed**; their narratives are in `agent-docs/history.md`. What is
 left is #6's remainder, #7 phase 2, and #8.
 
@@ -462,6 +496,10 @@ Numbers are stable and cited from code — full reasoning in `agent-docs/decisio
     tester is refused by all three `to anon` policies, so `/submit` explains it and offers
     a sign-out button. Widening them to `authenticated` was rejected: it grants nothing new
     and makes "a writer" mean nothing.
+26. **A box is not a fence** (Dec 1) — the form checks what the database checks (trimmed
+    address, name 1–100, password 8–72 via `lib/loginForm.ts`), and neither can prove an
+    address is real. Sign-in checks only that a password was typed, so old accounts still
+    open; email confirmation waits for the Resend key rather than locking real readers out.
 
 ---
 
@@ -565,7 +603,9 @@ post-course work, in the order that matters.
    planning for a domain.
 4. **Real email properly (#8 phase 0).** Resend as Supabase Auth's SMTP once the domain is
    verified — SPF/DKIM on the same DNS as item 3 — which also turns password recovery from
-   "works in a demo" into "works".
+   "works in a demo" into "works". **Flip `enable_confirmations` in that same session**
+   (decision 26): it is the only real "is that address real" check, and it waits for a
+   mailer that reaches a stranger.
 5. **Transfer the repo** to a Kennings org so the code outlives the course. The Pages URL
    changes on transfer, which is exactly why the domain comes first.
 6. **Only then consider a different host.** Netlify or Cloudflare Pages would skip the

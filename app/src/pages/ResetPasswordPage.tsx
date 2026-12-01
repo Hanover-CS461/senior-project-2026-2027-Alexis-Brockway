@@ -5,11 +5,17 @@ import { authLinkError, supabase } from '../lib/supabase'
 import { friendlyAuthLinkError } from '../lib/authLink'
 import { useAuth } from '../lib/auth'
 import { isEditorRole } from '../lib/roles'
+import {
+  friendlyAuthError,
+  MIN_PASSWORD_LENGTH,
+  newPasswordSchema,
+} from '../lib/loginForm'
 import PasswordField from '../components/PasswordField'
 
-// Matches minimum_password_length in app/supabase/config.toml. Checking it here
-// turns a server error into a sentence next to the field.
-const MIN_LENGTH = 6
+// The same rule the sign-up form applies (lib/loginForm.ts), which mirrors
+// `[auth] password_requirements` in app/supabase/config.toml and its minimum.
+// Checking it here turns a server error into a sentence next to the field.
+const PASSWORD_FALLBACK = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
 
 /**
  * Step 2 of password recovery, and also a plain "change my password" page for
@@ -41,8 +47,9 @@ function ResetPasswordPage() {
     e.preventDefault()
     setError(null)
 
-    if (password.length < MIN_LENGTH) {
-      setError(`Use at least ${MIN_LENGTH} characters.`)
+    const parsed = newPasswordSchema.safeParse(password)
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? PASSWORD_FALLBACK)
       return
     }
     if (password !== confirm) {
@@ -55,7 +62,7 @@ function ResetPasswordPage() {
     setBusy(false)
 
     if (error) {
-      setError(error.message)
+      setError(friendlyAuthError(error.message))
       return
     }
 
@@ -112,8 +119,9 @@ function ResetPasswordPage() {
     <div className="page">
       <h1>Set a new password</h1>
       <p className="lede">
-        Signed in as {session.user.email}. Choose something you'll remember — six
-        characters or more.
+        Signed in as {session.user.email}. Choose something you'll remember — at
+        least eight characters, with a capital letter, a lowercase letter, and a
+        number.
       </p>
 
       <form className="form" onSubmit={onSubmit}>

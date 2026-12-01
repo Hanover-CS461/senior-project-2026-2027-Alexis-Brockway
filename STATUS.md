@@ -36,16 +36,49 @@ after the deadline (see "What is left").
 
 ## Verified on Dec 1 (`./scripts/acceptance.sh`, 8/8 green)
 
-Read-only, one command, and the numbers below are the ones it printed:
+Read-only, one command, and the numbers below are the ones it printed (the sign-in
+work below re-ran it at 18:06 UTC, which is where the 146/25 come from):
 
 | Check | Result |
 |---|---|
-| `npm test` (unit + live anon-RLS) | **130 passed** |
-| `npm run test:e2e` (Chromium) | **21 passed** |
+| `npm test` (unit + live anon-RLS) | **146 passed** |
+| `npm run test:e2e` (Chromium) | **25 passed** |
 | `npm run lint` / `npx tsc -b` | exit 0 (the same warnings only) / clean |
 | Live site, `/app/`, `/tutorial/` | **200 / 200 / 200** |
 | Both auth probes | land on the Pages app |
 | Keep-alive last run | **success**, Dec 1 17:38 UTC — after a manual dispatch |
+
+### Sign-in hardening, later on Dec 1 (decision 26)
+
+Two fair questions: *is that a real email*, and *can someone hack the site by typing
+anything into those boxes*. The second was already answered by the architecture — values
+travel as data to PostgREST (never concatenated into SQL), React prints text as text (zero
+`dangerouslySetInnerHTML` in the tree, letters are plain text), and RLS is the boundary. So
+a `<script>` in the name box is a silly name, not an attack.
+
+What *was* missing was ordinary validation, and now it is there: `lib/loginForm.ts` holds
+the rules the page and the reset form share — a trimmed address that must look like one,
+name 1–100, password 8–72 (bcrypt drops everything past 72 bytes, so a longer one would
+*look* accepted and behave like its first 72). Messages render under their own box, marked
+`aria-invalid` and tied by id. Sign-in checks **only** that a password was typed, on
+purpose: accounts made under the old six-character rule must still open themselves.
+
+The first question has no form-shaped answer. Only a confirmation link proves an address
+is real, and it is still off — the built-in mailer is rate-limited and does not reliably
+reach a stranger, while a Chief **cannot** approve an unconfirmed account. So the switch is
+scheduled for the session that deploys `send-letters` and sets the Resend key, not before.
+Until then a made-up address buys an inactive reader who can read nothing (decision 19).
+
+**Proved, not argued:** `e2e/login-validation.spec.ts` types a made-up address and a weak
+password, asserts both messages, and asserts **zero** requests reached `/auth/v1/` — the
+spec that guards the rule also proves it writes nothing. At 390px the longest message
+adds no horizontal overflow.
+
+**Three steps still need your hands** (they are list items 1–3 in `AGENTS.md` §8): the
+live password policy is still 6 with no complexity until a `PATCH` or dashboard edit sets
+8 + letters-and-digits; `20261201000000_member_text_limits.sql` needs a paste (it ends with
+its own proof); and email confirmation waits for the Resend key.
+
 
 Browser checks on the **deployed** app that day: `/app/submit?genre=fiction` at 390px shows
 *"You can't submit while signed in"* with **0** horizontal overflow and returns the form on

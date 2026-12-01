@@ -774,6 +774,14 @@ p {
   outline-offset: -1px;
 }
 
+/* An invalid box is red, matching the message under it. Keyed off the attribute
+   the form already sets for screen readers (`aria-invalid`), so the colour and
+   the announcement can never disagree. */
+.form input[aria-invalid='true'] {
+  border-color: #c0392b;
+  outline-color: #c0392b;
+}
+
 .error {
   color: #c0392b;
   font-size: 14px;
