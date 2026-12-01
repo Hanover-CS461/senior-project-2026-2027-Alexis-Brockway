@@ -61,12 +61,22 @@ on edit; an empty sign-in password asks for one without a request; and at 390px 
 message adds no horizontal overflow. `npm test` 146 (16 new in `loginForm.test.ts`), e2e 25,
 lint/tsc clean, `acceptance.sh` 8/8 green at 18:06 UTC.
 
-**Left for the user, recorded in `AGENTS.md` §8:** the live policy is still 6 until a
-Management API `PATCH` (or two dashboard fields) sets 8 + letters-and-digits;
-`20261201000000_member_text_limits.sql` needs a paste, and ends with its own proof; and
-`enable_confirmations` waits for the Resend key. Stated plainly in decision 26: none of
-this stops a script from making thirty junk accounts in five minutes — join-with-a-code or
-a captcha is the answer to that, and the pending-reader gate is why it can wait.
+**Left for the user, recorded in `AGENTS.md` §8:** `20261201000000_member_text_limits.sql`
+needs a paste, and ends with its own proof; and `enable_confirmations` waits for the Resend
+key. Stated plainly in decision 26: none of this stops a script from making thirty junk
+accounts in five minutes — join-with-a-code or a captcha is the answer to that, and the
+pending-reader gate is why it can wait.
+
+**The live policy followed, same evening, and the first attempt taught the lesson.** A
+single Management API `PATCH` (short-lived personal access token) set the project to 8 +
+lowercase/uppercase/digits. The first call returned **`200`** and changed nothing: the API
+names the fields `password_min_length` and `password_required_characters`, while
+`config.toml` calls them `minimum_password_length` and `password_requirements`, and unknown
+keys are ignored while the reply is the *old* config — a "Saved" of exactly the kind this
+repo already distrusts. Corrected body, then two proofs that write nothing: an independent
+`GET` reads back `8` and the three character classes, and a signup probe with a weak
+password plus an unusable address answers `422 weak_password` naming both failures.
+Existing passwords are not retested, so raising the minimum locked nobody out.
 
 ---
 

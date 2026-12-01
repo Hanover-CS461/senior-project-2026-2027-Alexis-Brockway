@@ -190,7 +190,10 @@ enable_manual_linking = false
 # form, so the two agree and the refusal reads as a sentence next to the field.
 # NOTE: this file does not deploy the setting — the live project keeps whatever
 # its dashboard says until the same values are set there or with a Management API
-# PATCH. Existing passwords keep working; the rule applies to new ones.
+# PATCH. Live since Dec 1: 8 + letters and digits. The API spells these two keys
+# differently (`password_min_length`, `password_required_characters`) and answers
+# 200 to the wrong names while changing nothing; see `agent-docs/gotchas.md` §2.
+# Existing passwords keep working; the rule applies to new ones.
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`

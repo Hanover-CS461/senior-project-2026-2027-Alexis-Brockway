@@ -176,18 +176,36 @@ curl -s "$VITE_SUPABASE_URL/auth/v1/settings" -H "apikey: $VITE_SUPABASE_ANON_KE
 
 The password policy has no anonymous endpoint. Set it with a short-lived personal
 access token (preferred over the dashboard form, which has reported "Saved" without
-saving) and re-read it in the same call:
+saving), **using the API's field names, which are not the ones in `config.toml`**:
 
 ```bash
 curl -s -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
   -H "Authorization: Bearer $SBP_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"minimum_password_length": 8, "password_requirements": "lower_upper_letters_digits"}'
+  -d '{"password_min_length": 8, "password_required_characters": "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"}'
 ```
 
-Then `GET` the same URL and read the two fields back. **Existing passwords are not
-retested**, so raising the minimum locks nobody out — which is exactly why
-`signInSchema` in `lib/loginForm.ts` checks only that a password was typed: an account
-made under the old six-character rule must still be able to open itself.
+`password_min_length` / `password_required_characters` here, `minimum_password_length` /
+`password_requirements` in `config.toml` — a rename, not the same key. **The API answers
+`200` to a body full of the wrong names and changes nothing**, which is how the first
+attempt at this looked successful and left the project at 6: the reply is the *old*
+config, so read the values out of it rather than the status code.
+
+Then `GET` the same URL and read both fields back — and prove enforcement with a signup
+that cannot create anything (a weak password *and* an unusable address, so either one
+refuses it):
+
+```bash
+curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $ANON" -H 'Content-Type: application/json' \
+  -d '{"email":"probe@","password":"abc123"}'
+# 422 weak_password: "Password should be at least 8 characters. Password should contain
+# at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789."
+```
+
+**Existing passwords are not retested**, so raising the minimum locks nobody out — which
+is exactly why `signInSchema` in `lib/loginForm.ts` checks only that a password was typed:
+an account made under the old six-character rule must still be able to open itself.
+**Live since Dec 1: 8 + lowercase/uppercase/digits**, set by that `PATCH` and proved by
+both the read-back and the 422 above.
 
 **Anything that routes on the role must wait for the member row.** `member` is null
 both *before* the lookup finishes and for a session that has no `members` row, so a

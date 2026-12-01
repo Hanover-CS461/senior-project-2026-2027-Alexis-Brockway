@@ -74,10 +74,26 @@ password, asserts both messages, and asserts **zero** requests reached `/auth/v1
 spec that guards the rule also proves it writes nothing. At 390px the longest message
 adds no horizontal overflow.
 
-**Three steps still need your hands** (they are list items 1–3 in `AGENTS.md` §8): the
-live password policy is still 6 with no complexity until a `PATCH` or dashboard edit sets
-8 + letters-and-digits; `20261201000000_member_text_limits.sql` needs a paste (it ends with
-its own proof); and email confirmation waits for the Resend key.
+**Two steps still need your hands** (they are list items 1–2 in `AGENTS.md` §8):
+`20261201000000_member_text_limits.sql` needs a paste (it ends with its own proof), and
+email confirmation waits for the Resend key. **The live password policy is done** — see
+below.
+
+### The live password policy, set the same evening
+
+`config.toml` said 8 + letters-and-digits; the project still said 6, because a config file
+is not a deploy. One Management API `PATCH` closed the gap — and the first attempt was a
+silent no-op: the API's fields are `password_min_length` and `password_required_characters`,
+not the `minimum_password_length` / `password_requirements` names in `config.toml`, and it
+answers **`200`** to a body of unknown keys while returning the *old* config. The reply is
+the config, not a receipt.
+
+Proved twice, neither of which writes a row: an independent `GET` reads back
+`password_min_length = 8` and the three character classes, and a signup probe with a weak
+password and an unusable address answers
+`422 weak_password: "Password should be at least 8 characters. Password should contain at
+least one character of each: …"`. Existing passwords are not retested, so nobody was locked
+out. Recipe and the trap: `gotchas.md` §2.
 
 
 Browser checks on the **deployed** app that day: `/app/submit?genre=fiction` at 390px shows

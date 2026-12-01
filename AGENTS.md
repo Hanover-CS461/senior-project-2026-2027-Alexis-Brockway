@@ -80,10 +80,11 @@ The narrative is in `agent-docs/history.md`.
   holds the Zod schemas: trimmed address that must look like one, name 1–100, password
   8–72 (bcrypt drops anything past 72 bytes). The messages sit under their own box, and
   sign-in checks *only* that a password was typed — an account made under the old
-  six-character rule must still open itself. **The live password policy is still 6 with
-  no complexity**: `config.toml` is documentation of intent, not a deploy (`gotchas.md`
-  §2). Email confirmation is still OFF on purpose, and is flipped in the session that
-  deploys `send-letters` and sets the Resend key.
+  six-character rule must still open itself. **The live password policy matches since
+  Dec 1: 8 + lowercase/uppercase/digits**, set by a Management API `PATCH` and proved by
+  a read-back plus a `422 weak_password` probe. Email confirmation is still OFF on
+  purpose, and is flipped in the session that deploys `send-letters` and sets the Resend
+  key.
 
 - **Schema changes reach production by paste.** The Supabase CLI has never been *linked*
   on this machine (no DB password), so the order is: write the migration → commit → *user
@@ -440,19 +441,21 @@ Advisor role and author-reveal timing.
 **New, Dec 1 — sign-in hardening (no issue number; decision 26).** Shipped in the app:
 `lib/loginForm.ts` schemas, inline messages, `PasswordField` errors outside the label,
 the same rule on the reset form, `joinClub` clamping, and `e2e/login-validation.spec.ts`.
-**Three things are still yours to run**, in the order worth doing:
+**Two things still need your hands**, in the order worth doing:
 
-1. **The live password policy** is still 6 with no complexity — `config.toml` does not
-   deploy it. Either paste a short-lived `sbp_…` token and the agent makes one
-   `PATCH /v1/projects/<ref>/config/auth` (`minimum_password_length: 8`,
-   `password_requirements: lower_upper_letters_digits`) and reads it back, or set the two
-   fields on the dashboard and re-read them. Exact recipe: `gotchas.md` §2.
-2. **Paste `20261201000000_member_text_limits.sql`** — the `members.name` /
+1. **Paste `20261201000000_member_text_limits.sql`** — the `members.name` /
    `members.email` caps. The file ends with its own proof (a catalog read plus a refusal
-   test that writes nothing), so expect one notice ending *"— good"*.
-3. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
+   test that writes nothing), so expect one notice ending *"— good"*. The form already
+   enforces the same limits, so this is belt-and-suspenders rather than urgent.
+2. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
    Resend key, so the link actually reaches a stranger. Not before: a Chief cannot
    approve an unconfirmed account.
+
+**Done Dec 1:** the live password policy is now **8 + lowercase/uppercase/digits**
+(`password_min_length`, `password_required_characters`), set by a Management API `PATCH`,
+proved by an independent read-back and by a `422 weak_password` signup probe that could not
+create a row. The recipe, and the field-name trap that made the first attempt a silent
+no-op, are in `gotchas.md` §2.
 
 Issues **#1–#5 are closed**; their narratives are in `agent-docs/history.md`. What is
 left is #6's remainder, #7 phase 2, and #8.

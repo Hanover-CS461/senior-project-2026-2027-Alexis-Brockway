@@ -200,6 +200,11 @@ deliberately and record the new one — don't quietly edit the old text.
     asserts both messages, and asserts **zero** requests reached `/auth/v1/` — so the
     spec that guards the rule also proves it writes nothing.
 
+    *Live as of Dec 1:* `password_min_length = 8` and the three required character classes,
+    set by one Management API `PATCH`. That call is where the API and `config.toml`
+    disagree — different key names, and a `200` that changes nothing when they are wrong.
+    Proved by a read-back and a `422 weak_password` probe; recipe in `gotchas.md` §2.
+
 ---
 
 ## Appendix — glossary (full)
