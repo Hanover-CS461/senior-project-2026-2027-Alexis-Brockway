@@ -446,20 +446,26 @@ Advisor role and author-reveal timing.
 **New, Dec 1 — sign-in hardening (no issue number; decision 26).** Shipped in the app:
 `lib/loginForm.ts` schemas, inline messages, `PasswordField` errors outside the label,
 the same rule on the reset form, `joinClub` clamping, and `e2e/login-validation.spec.ts`.
-**Two things still need your hands**, in the order worth doing:
+**Both migrations are pasted and proved from outside** (see below); one item still needs
+your hands:
 
-1. **Paste `20261201000000_member_text_limits.sql`** — the `members.name` /
-   `members.email` caps. The file ends with its own proof (a catalog read plus a refusal
-   test that writes nothing), so expect one notice ending *"— good"*. The form already
-   enforces the same limits, so this is belt-and-suspenders rather than urgent.
-2. **Paste `20261201010000_member_self_change_guard.sql`** — decision 27: a chief cannot
-   demote or deactivate themselves, refused by Postgres, not by a greyed-out dropdown. The
-   paste ends with `pg_trigger` and a simulated-claim refusal test that rolls itself back,
-   so expect the notice *"refused — You cannot change your own role…"*. Until it lands the
-   Staff tab still *looks* right and a `PATCH` can still walk around it.
-3. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
+1. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
    Resend key, so the link actually reaches a stranger. Not before: a Chief cannot
    approve an unconfirmed account.
+
+**Proved Dec 1, with the deployments' own test chief and no lasting write:**
+
+- `20261201010000_member_self_change_guard.sql` — a self-demotion `PATCH` answers
+  **403** *"You cannot change your own role or deactivate yourself. Another Chief Editor
+  has to do it."*
+- `20261201000000_member_text_limits.sql` — a 101-character name answers **400 / 23514**
+  naming `members_name_length`; a 262-character email answers the same for
+  `members_email_length`. Both rows were left unchanged.
+- The first attempt at the text-limits paste **had not landed**, and only the 101-character
+  probe caught it: `204`, name changed, restored by hand. That is `gotchas.md` §1's
+  "a failed paste rolls back and looks like nothing happened" — the second time this repo
+  has paid for it. **Verify a schema paste by making it refuse something**, not by the
+  editor's "Success".
 
 **Done Dec 1:** the live password policy is now **8 + lowercase/uppercase/digits**
 (`password_min_length`, `password_required_characters`), set by a Management API `PATCH`,

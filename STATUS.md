@@ -112,6 +112,20 @@ and letting Playwright boot its own server fixed it. 146 unit, 26 e2e.
 **Still needs the paste** (`AGENTS.md` §8 item 2): until the migration lands, the screen
 says no and a `PATCH` still says yes.
 
+**Pasted and proved, same night.** Both migrations are live and were checked from outside
+with the deployment's own test chief, not by the editor's "Success":
+
+- self-demotion → `403`, *"You cannot change your own role or deactivate yourself…"*;
+- a 101-character name → `400 / 23514` naming `members_name_length`;
+- a 262-character email → the same for `members_email_length`;
+- the member row reads back unchanged after every attempt.
+
+The first text-limits paste **had not landed at all**: the 101-character probe came back
+`204` and actually renamed the test chief (restored immediately, and the audit trail only
+records role/active changes, so nothing was polluted). That is `gotchas.md` §1's "a failed
+paste rolls back and looks like nothing happened", met for the second time in this repo —
+and the reason the rule now reads: **prove a schema paste by making it refuse something**.
+
 ### The live password policy, set the same evening
 
 `config.toml` said 8 + letters-and-digits; the project still said 6, because a config file
@@ -412,17 +426,11 @@ a pause.
 
 ### Anything still waiting on you?
 
-Two SQL pastes from today's sign-in work (both optional-but-cheap, both safe, each ends
-with its own proof), then the letters' sending half:
-
-1. `20261201000000_member_text_limits.sql` — the `members.name` / `members.email` length
-   caps. The form already enforces them; this is the second lock.
-2. `20261201010000_member_self_change_guard.sql` — decision 27. Until it is pasted, the
-   Staff tab says no to a self-demotion and a `PATCH` still says yes.
-
-Everything from the finish-line plan is closed: the SQL policy check, the live decisions,
-the probe objects, the email proof, the phone check and the screenshot
-(`docs/assets/reader-queue.png`, linked from the club handoff page).
+One SQL item from today is closed — both migrations are **pasted and proved from outside**:
+the 101-character name and 262-character email probes now answer `23514` naming
+`members_name_length` / `members_email_length`, and a self-demotion answers `403`. The
+first text-limits paste had silently not landed, and only the probe caught it — see
+`AGENTS.md` §8.
 
 What is left is **letters' sending half**, and it is two credentials plus one command:
 
