@@ -447,7 +447,18 @@ URL this needs a keep-alive cron (`.github/workflows/keep-alive.yml`, since Oct 
 it pings `app/.env.production`'s REST endpoint every 3 days and fails loudly if the
 answer isn't 200, so a pause shows up as a red run instead of a broken app. **Caveat:**
 GitHub disables scheduled workflows after 60 days of repository inactivity — any push
-re-enables them. Hosting never fixes this; it stays the cron's job.
+re-enables them. Hosting never fixes this; it stays the cron's job. One red run does not
+mean the project is down today: on Dec 1 the Nov 28 ping was red, and
+`gh workflow run keep-alive.yml` returned `HTTP 200 / Body: []` within seconds — dispatch
+it before believing a pause, and note that the failed run's own log can be empty.
+
+**Edge Functions and secrets do not need `db:link`.** The CLI has never been linked here
+(no DB password), which is why schema changes still go by paste — but
+`npx supabase functions deploy <name> --project-ref <ref> --use-api` and
+`npx supabase secrets set NAME=value --project-ref <ref>` work with only a personal
+access token (`sbp_…`, account-scoped, revoke after). `--use-api` bundles server-side, so
+no Docker. The function's `verify_jwt` comes from `config.toml`'s `[functions.<name>]`
+block; leave it on for anything that asks Postgres who is calling.
 
 **Hosting is GitHub Pages under the existing Jekyll site**, at `/app/` — not the site
 root, which would break the existing proposal link. Consequences that bite: Vite needs

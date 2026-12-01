@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Acceptance test for the Nov 24, 2026 deadline (finish-line plan, Phase 4).
+# The acceptance check (finish-line plan, Phase 4) — still the one-command sanity
+# pass after the Nov 24, 2026 deadline.
 #
 # One command, eight checks, one verdict. It is deliberately read-only:
 # nothing here writes to the live project, so it can be run as often as wanted,
@@ -8,8 +9,11 @@
 #   ./scripts/acceptance.sh              # everything
 #   ./scripts/acceptance.sh --no-suites  # skip npm test / playwright (~1 min)
 #
-# Pass = 112/112 unit - 19/19 e2e - three 200s - both auth probes landing on
-# the Pages app - last keep-alive run green.
+# Pass = both suites green (no failures, at least one test each) - three 200s - both
+# auth probes landing on the Pages app - last keep-alive run green. The counts are
+# printed rather than compared: the suites grow, and the authenticated half
+# legitimately skips in CI. This script used to hardcode 112/19 and went red the day
+# the suites grew.
 
 set -uo pipefail
 
@@ -40,11 +44,28 @@ echo
 
 # ---------------------------------------------------------------- 1. suites
 if [ "$RUN_SUITES" = 1 ]; then
-  unit=$(cd "$APP_DIR" && npm test 2>&1 | grep -oE 'Tests +[0-9]+ passed' | grep -oE '[0-9]+' | head -1)
-  if [ "${unit:-0}" = 112 ]; then report ok 'npm test' "$unit/112"; else report bad 'npm test' "expected 112, got ${unit:-none}"; fi
+  unit_out=$(cd "$APP_DIR" && npm test 2>&1)
+  unit=$(printf '%s\n' "$unit_out" | grep -oE 'Tests +[0-9]+ passed' | grep -oE '[0-9]+' | tail -1)
+  unit_failed=$(printf '%s\n' "$unit_out" | grep -oE 'Tests +[0-9]+ failed' | grep -oE '[0-9]+' | tail -1)
+  if [ -n "$unit_failed" ]; then
+    report bad 'npm test' "$unit_failed failed"
+  elif [ "${unit:-0}" -ge 1 ]; then
+    report ok 'npm test' "$unit passed"
+  else
+    report bad 'npm test' 'no results — the suite did not run'
+  fi
 
-  e2e=$(cd "$APP_DIR" && npm run test:e2e 2>&1 | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | head -1)
-  if [ "${e2e:-0}" = 19 ]; then report ok 'npm run test:e2e' "$e2e/19"; else report bad 'npm run test:e2e' "expected 19, got ${e2e:-none}"; fi
+  # Take the LAST match: a run with failures prints partial counts first.
+  e2e_out=$(cd "$APP_DIR" && npm run test:e2e 2>&1)
+  e2e=$(printf '%s\n' "$e2e_out" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | tail -1)
+  e2e_failed=$(printf '%s\n' "$e2e_out" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' | tail -1)
+  if [ -n "$e2e_failed" ]; then
+    report bad 'npm run test:e2e' "$e2e_failed failed, $e2e passed"
+  elif [ "${e2e:-0}" -ge 1 ]; then
+    report ok 'npm run test:e2e' "$e2e passed"
+  else
+    report bad 'npm run test:e2e' 'no results — the suite did not run'
+  fi
 else
   echo 'SKIP  suites (--no-suites)'
 fi

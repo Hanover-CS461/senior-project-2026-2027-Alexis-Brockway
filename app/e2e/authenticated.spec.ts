@@ -161,12 +161,18 @@ test.describe('authenticated roles', () => {
     await expect(page.getByRole('heading', { name: 'Letters' })).toBeVisible()
 
     // Read-only: nothing here presses Send, because a send is a real email to
-    // a real writer. This proves the door opens — either the queue renders or
-    // the page says plainly that the outbox migration has not been pasted
-    // (which is the state a fresh clone is in).
+    // a real writer. What this proves is that the panel opened the queue and
+    // rendered its controls — which only happens when the email_outbox
+    // migration is in the database (without it the panel shows an error and
+    // there is no Send button at all).
+    //
+    // The count is deliberately not asserted: a submission or a decision in
+    // the live project legitimately changes it, and this suite runs against
+    // that same project (decision 12).
     await expect(
-      page.getByText(/Nothing waiting to go out|not set up yet/),
+      page.getByRole('button', { name: /Send \d+ letters?/ }),
     ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
   })
 
   test('the chief editor can export the submissions as CSV', async ({

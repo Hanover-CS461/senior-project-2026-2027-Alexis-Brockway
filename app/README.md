@@ -69,12 +69,11 @@ Seven tests are **skipped unless `app/.env.test` exists** (see `.env.test.exampl
 Those credentials are deliberately **not committed**, so CI runs the anonymous
 half only. Locally, filling in `.env.test` activates the rest.
 
-Last full run: **Nov 19, 2026** — `npm test` **112/112**, `npm run test:e2e`
-**19/19**, plus a read-only pass over the *deployed* URL (both demo accounts, the
-reader's blindness, the CSV download, a refresh on a deep editor link, and a
-phone-sized screenshot), 19/19 checks, no console errors beyond the Pages
-fallback's own 404. From the repository root, `./scripts/acceptance.sh` repeats the
-whole check — suites, live URLs, auth probes, keep-alive — and prints one verdict.
+Last full run: **Dec 1, 2026** — `./scripts/acceptance.sh` **8/8 green**: `npm test`
+**130 passed**, `npm run test:e2e` **21 passed** (the authenticated spec needs
+`.env.test`), three live URLs 200, both auth probes on the Pages app, keep-alive green.
+The same command is what the README's "whole check" line used to describe; it now reads
+the suites' real counts instead of a hardcoded target.
 
 ## Demo access
 

@@ -1,4 +1,4 @@
-# Project status — Nov 19, 2026
+# Project status — Dec 1, 2026
 
 Everything in one place: what is live, what was verified and when, what shipped
 today, and what is left. `AGENTS.md` is the short handoff for agents (state,
@@ -31,6 +31,28 @@ reader cannot learn who wrote a piece even by calling the database directly.
 The URL is owned by the class organization and **will not outlive the course**.
 The fix is a DNS record on `kenningsliteraryjournal.com`, deliberately scheduled
 after the deadline (see "What is left").
+
+---
+
+## Verified on Dec 1 (`./scripts/acceptance.sh`, 8/8 green)
+
+Read-only, one command, and the numbers below are the ones it printed:
+
+| Check | Result |
+|---|---|
+| `npm test` (unit + live anon-RLS) | **130 passed** |
+| `npm run test:e2e` (Chromium) | **21 passed** |
+| `npm run lint` / `npx tsc -b` | exit 0 (the same warnings only) / clean |
+| Live site, `/app/`, `/tutorial/` | **200 / 200 / 200** |
+| Both auth probes | land on the Pages app |
+| Keep-alive last run | **success**, Dec 1 17:38 UTC — after a manual dispatch |
+
+Browser checks on the **deployed** app that day: `/app/submit?genre=fiction` at 390px shows
+*"You can't submit while signed in"* with **0** horizontal overflow and returns the form on
+the same URL after signing out; the Letters tab opens the live queue as Chief
+(*"Nothing waiting to go out"* at the time, two letters since). `acceptance.sh` itself was
+fixed the same day: it had hardcoded 112/19 and read the first "N passed" line, which is a
+partial count on any run with a failure.
 
 ---
 
@@ -102,16 +124,20 @@ file boundary holds.
 
 ---
 
-## What the live project actually holds (re-probed Nov 19, read-only)
+## What the live project actually holds (re-probed Dec 1, read-only)
 
 Signing in as the published demo Chief and reading the rows turns up more than
 the seed file describes:
 
-- **Seven submissions, not six.** The seventh is **"Among Us" (Poetry)**, arrived
-  **Nov 17 through the public form**, and reads **`Accepted`**. **Decided Nov 19: keep
-  it exactly as it is** — it is the end-to-end proof that the public form, the author
-  row, and the decision workflow all work on real data. The reset script leaves it
-  alone.
+- **Nine submissions, not six.** The six seeds, then **"Among Us" (Poetry, Nov 17,
+  `Accepted`)**, **"exmple 1" (Nov 19, `Received`)** and **"Luna" (Nov 19, `Rejected`)** —
+  all three arrived through the public form, and Luna then went through the decision
+  workflow. **Keep all three exactly as they are:** they are the end-to-end proof that the
+  public form, the author row and the decision workflow work on data nobody typed by hand.
+  `demo-reset.sql` touches seed UUIDs only, so it leaves them alone (decision 23).
+- **Two letters are queued** in `email_outbox`, both for Luna (`received` and `rejected`,
+  both `queued`). That is the receipt trigger and the decision path proved on real data.
+  Nothing has been sent — the sending function is not deployed and no Resend key is set.
 - **Seed statuses are back where the seed says.** The Nov 17 drift was reverted by
   `demo-reset.sql`: *The Last Ferry* is `In review`, *Porcelain* is `Shortlist`.
 - **Eight member rows, one pending.** The pending one is the owner's own second signup
@@ -125,14 +151,14 @@ the seed file describes:
 - **Two ratings**, and **one assignment** — *The Last Ferry*, still the seeded one.
 
 RLS still holds — a reader sees no author identity — so this is not a blind-review
-breach. It is the demo looking messy, plus the risks #5 and #7 describe happening
+breach. It is the demo looking untidy, plus the risks #5 and #7 describe happening
 in miniature. `app/supabase/demo-reset.sql` is the undo for the six seeded pieces;
-it deliberately leaves the seventh alone.
+it deliberately leaves the three non-seed rows alone.
 
 ---
 
 
-## Fixed Nov 19 — the submit form now explains a signed-in tester
+## Fixed Nov 19, deployed Dec 1 — the submit form explains a signed-in tester
 
 A writer testing from a browser still signed in as staff got *"new row violates
 row-level security policy"*: the form's three writes are granted to `anon` only,
@@ -140,17 +166,42 @@ so the storage upload was refused before anything else ran. **Nothing was
 half-written** — no row, no object, nothing to clean up — and no policy changed.
 `/submit` now reads the session and says *"You can't submit while signed in"*,
 naming the account, over a **Sign out and submit** button, which puts the form
-back on the *same* URL (the genre
-survives). Two e2e assertions cover both halves: the visitor in
+back on the *same* URL (the genre survives, and the button reads "Signing out…"
+while it works). Two e2e assertions cover both halves: the visitor in
 `public-submission.spec.ts` (runs in CI) and the member in
-`authenticated.spec.ts`. `npm test` **130/130**, `npm run test:e2e` **21/21**,
-lint and `tsc -b` clean. Written up in `agent-docs/gotchas.md` §7, including the
-probe trick that proved it (`23502` = RLS passed, `42501` = RLS refused, so a
-policy can be tested without writing a row).
+`authenticated.spec.ts`.
+
+Shipped as `1f46e31` (with the letters work, which was still uncommitted — the two
+features share `authenticated.spec.ts`) and `e12a42f` (the heading states the rule), both
+pushed and both Pages runs green. The **live** page was then checked at 390px: the gate
+shows, **0** horizontal overflow, and signing out returns the form with
+`?genre=fiction` intact.
+
+Two tests the new live data forced: the Letters e2e asserted an *empty* queue (one real
+receipt made it red — it now asserts the Send control and ignores the count), and
+`scripts/acceptance.sh` hardcoded 112/19 and read the first "N passed" line (it now reads
+the last match and fails on any failed count).
 
 ---
 
 ## Shipped today (committed and deployed)
+
+Dec 1 — letters live except the sending, and the public form states its rule:
+
+- **`1f46e31` — the submit gate, plus the letters work.** `/submit` refuses to render a
+  form a signed-in visitor cannot use (decision 25) and offers one button that signs out
+  and returns the same URL. The same commit carries the outbox feature that was sitting
+  uncommitted: `20261120000000_email_outbox.sql`, `send-letters`, the Letters panel and the
+  Letters tab. Two commits were impossible without one of them being red — they share
+  `authenticated.spec.ts`.
+- **`e12a42f` — the heading states the rule:** *"You can't submit while signed in"*, then
+  the sentence about editor or reader. Both runs green, both deployed.
+- **The outbox migration was pasted** and proved from outside: `PGRST205` → a real table,
+  anon INSERT answers `42501`, the chief reads `[]`, and the deployed Letters tab opens the
+  queue.
+- **Real data settled the rest:** "exmple 1" and "Luna" arrived through the public form,
+  and Luna was decided `Rejected` — which queued the `received` and `rejected` letters.
+  Nothing has been sent: the function is not deployed and no Resend key is set.
 
 Nov 18 — the two halves of the editor's people-work:
 
@@ -257,36 +308,52 @@ history.
 
 ## What is left
 
-### Monday, Nov 23 — freeze, then evidence
+### Dec 1 — the deadline is behind us, and the evidence is green
 
-1. **Code freeze.** Docs only after Monday. No dependency bumps, no workflow-action
-   bumps.
-2. **Run the acceptance test and paste its output here**, so the last entry before the
-   deadline is evidence, not a claim:
+`./scripts/acceptance.sh`, run Dec 1, **8/8**:
 
-   ```bash
-   ./scripts/acceptance.sh
-   ```
+```
+PASS  npm test — 130 passed
+PASS  npm run test:e2e — 21 passed
+PASS  GET /  ·  GET /app/  ·  GET /tutorial/   (all 200)
+PASS  auth probe (redirect_to=…) — the Pages app
+PASS  auth probe (no redirect_to) — the Pages app
+PASS  keep-alive last run — success 2026-12-01T17:38:09Z
+8 passed, 0 failed
+VERDICT: green — safe to present.
+```
 
-   It runs the two suites, the three live URLs, both auth probes and the last
-   keep-alive run, then prints one verdict. Read-only, so it can be re-run freely —
-   including on the morning of Nov 24.
+The **Nov 28** scheduled keep-alive run was red with an empty log; a manual
+`gh workflow run keep-alive.yml` answered `HTTP 200 / Body: []` within seconds, so the
+project was awake and the red was a pause or a missed run. Dispatch it before believing
+a pause.
 
-### Anything still waiting on you? Only after the deadline
+### Anything still waiting on you?
 
-Every hands-on item from the finish-line plan is closed: the SQL policy check, the two
-live decisions, the probe objects, the email proof, the phone check, and the
-screenshot (now `docs/assets/reader-queue.png`, linked from the club handoff page).
-What remains is the post-deadline list below.
+Everything from the finish-line plan is closed: the SQL policy check, the live decisions,
+the probe objects, the email proof, the phone check and the screenshot
+(`docs/assets/reader-queue.png`, linked from the club handoff page).
+
+What is left is **letters' sending half**, and it is two credentials plus one command:
+
+1. a Resend `re_…` key (free account, "Sending access" — no DNS needed for the test
+   sender, which can only mail your own address);
+2. a short-lived Supabase `sbp_…` access token, or you run the two commands yourself.
+
+Then: `secrets set` + `functions deploy … --use-api`, a `dryRun` to approve the three
+letter texts (nothing is mailed), and one real receipt to your own inbox. Details in
+`AGENTS.md` §8 #8.
 
 ### Open issues, in the order I would defend
 
 | Order | Issue | Why here |
 |---|---|---|
-| 1 | **#8 phase 0** — Resend as Supabase Auth's SMTP | One day, no app code, and the only thing between "a reset mail arrived once" and "mail survives a whole reading period" |
+| 1 | **#8 phase 1** — deploy `send-letters` + set the Resend key | The queue, the panel and the trigger are live and proved; only the sending half is missing, and it is two commands plus a dry run |
 | 2 | **#7 phase 2** — delete the published demo logins | **A gate, not a date:** no published credential may exist when the first real manuscript arrives. The switch (phase 1) is done; the accounts still exist |
-| 3 | **#5** — approve readers | **Closed Nov 19.** The migration is applied and the `pg_policies` check now returns `true`: the database refuses a self-approving sign-up |
+| 3 | **#8 phase 0** — Resend as Supabase Auth's SMTP | Blocked on the club's DNS; turns "a reset mail arrived once" into "mail survives a reading period" |
 | 4 | **#6 remainder** — reading weeks and workload counts | Phase 1 (assignments) is built and live; weeks are a scheduling feature, not a security one; the decided model is recorded in `AGENTS.md` §9 #22 |
+
+(#5 is **closed** — the migration is applied and the `pg_policies` check returns `true`.)
 
 ### Decisions waiting on you
 
@@ -318,8 +385,10 @@ What remains is the post-deadline list below.
    identity into `submissions`, or gives readers a policy on `authors`, breaks the
    whole point of the project.
 3. **The free tier pauses after ~7 days idle.** The keep-alive cron pings it every
-   3 days; a **red run means paused**, not broken. GitHub disables scheduled jobs
-   after 60 days without a commit — any commit restarts it.
+   3 days; a **red run means paused**, not broken — but dispatch
+   `gh workflow run keep-alive.yml` and read its HTTP line before believing it, because
+   a scheduled run can fail for its own reasons (Nov 28 was red, and the project was up).
+   GitHub disables scheduled jobs after 60 days without a commit — any commit restarts it.
 4. **A dashboard "Saved" is not saved** until proven from outside. The Site URL
    appeared to save twice while the project kept the old value.
 

@@ -136,6 +136,22 @@ deliberately and record the new one — don't quietly edit the old text.
     Cost, stated plainly: mail is manual (no cron), and the free-tier pause means a
     scheduler would be one more thing to notice going quiet. For a club that decides a
     hundred pieces a season, pressing Send is not the bottleneck.
+25. **The public form is the anonymous door, and the page says so** (Nov 19). A writer
+    testing the form while signed in got `new row violates row-level security policy` and
+    nothing else. Nothing was wrong: `submissions`, `authors` and the `manuscripts` upload
+    are granted `to anon` **only**, so a browser holding a login token is refused on the
+    first call — Storage, which is why the message names no table. Two ways out were
+    considered. Widening the three policies to `anon, authenticated` grants no new power
+    (anyone could sign out and do exactly the same thing), but it makes "a writer" mean
+    nothing in particular, and it lets a staff account put a piece in the queue where the
+    author is already on the staff list. Rejected. Instead `/submit` reads `useAuth()` and
+    renders *"You can't submit while signed in"* with one button that signs out and puts
+    the form back on the **same URL**. Cost, stated plainly: a staff member who wants to
+    submit has to sign out first — which is the honest answer, because a signed-in reader
+    would otherwise be able to open their own piece in the queue they read. The refusal
+    itself is proved, not argued: an insert that omits a `not null` column answers `23502`
+    when RLS **passed** and `42501` when it refused, so both doors were tested against the
+    live project without writing a row.
 
 ---
 

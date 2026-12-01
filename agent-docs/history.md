@@ -14,6 +14,54 @@ Two rules for keeping this useful:
 
 ---
 
+## Dec 1, 2026 — the submit form's real bug, and letters live except the sending
+
+**The bug was a session, not a database.** A writer testing `/submit` got *"new row
+violates row-level security policy"* with no table named. The three writes the form makes
+— `submissions`, `authors`, and the upload into `manuscripts` — are granted **`to anon`
+only**, so a browser holding a login token is `authenticated` and every one is refused;
+Storage answers first, which is why the message named no table and why nothing was
+half-written. Proven without writing a row: an insert that omits a `not null` column
+answers `23502` when RLS **passed** and `42501` when it refused. The same probe showed
+anon still passes, so the database was never the problem.
+
+**The fix says so instead of widening the policies** (decision 25). `/submit` reads
+`useAuth()`: while the session resolves it shows the genre heading and "Checking your
+session…"; signed in it renders *"You can't submit while signed in"* with **Sign out and
+submit**; signing out re-renders the form on the **same URL**, so `?genre=fiction`
+survives. The button reads "Signing out…" while it works, because `signOut()` is a network
+round trip and a dead-looking button is the bug this page exists to stop. Two e2e
+assertions hold both halves: the visitor in `public-submission.spec.ts` (runs in CI) and
+the member in `authenticated.spec.ts` (needs `.env.test`).
+
+**Shipped and deployed:** `1f46e31` carries the gate *and* the letters work that was still
+uncommitted — the two features share `authenticated.spec.ts`, so a two-commit split would
+have left one commit red — and `e12a42f` changes the heading to state the rule rather than
+the status. Pages green both times; the deployed bundle greps for the new string; the live
+page at 390px has **0** horizontal overflow and the form returns with the genre intact.
+
+**Letters: everything except the sending is live.** The migration is pasted — the API went
+`PGRST205` → a real table, an anon INSERT answers `42501`, the test chief reads `[]`, and
+the deployed Letters tab shows the queue. Then real data settled the rest: "exmple 1"
+(Received) and **"Luna"** (submitted, then decided **Rejected**) prove the receipt trigger,
+the decision path and the queue end to end — two letters now sit in `email_outbox`
+(`received` and `rejected`, both `queued`) for Luna. **The trigger needs no further proof.**
+Nothing has been sent: the function is not deployed and no Resend key is set.
+
+**Two tests the new data forced us to fix.** The Letters e2e asserted an empty queue (or
+"not set up yet"); one real receipt made it red, so it now asserts the panel's Send control
+and ignores the count, which a submission legitimately changes. `scripts/acceptance.sh`
+hardcoded 112/19 and read the *first* "N passed" line — a partial count on any run with a
+failure — so it now reads the last match and fails on a failed count. Both were red for
+the right reason before, and green after.
+
+**Dec 1 acceptance, one command:** `npm test` 130 passed · `npm run test:e2e` 21 passed ·
+`/`, `/app/`, `/tutorial/` all 200 · both auth probes land on the Pages app · keep-alive
+green (after `gh workflow run keep-alive.yml` returned `HTTP 200 / Body: []`; the Nov 28
+scheduled run was red and its log empty).
+
+---
+
 ## Nov 19, 2026 — deadline verification pass, and #5's policy proof
 
 **The full pass, read-only, on the deployed app:** `npm test` 112/112 ·

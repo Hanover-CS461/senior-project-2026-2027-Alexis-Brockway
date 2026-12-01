@@ -1,7 +1,7 @@
 # AGENTS.md
 
 *Read this first.* This is the onboarding/handoff file for any AI agent (or human)
-working in this repo. Last updated **Nov 19, 2026**.
+working in this repo. Last updated **Dec 1, 2026**.
 
 **This file holds current truth.** The long tail lives in `agent-docs/` so that the
 file an agent reads on every turn stays small:
@@ -42,14 +42,19 @@ page on Sep 23, 2026 and live in the app (`app/src/data/genres.ts`).
 
 ---
 
-## 2. Current status (Nov 19, 2026)
+## 2. Current status (Dec 1, 2026)
 
-**Live and working:** public submission form with browser-side metadata stripping,
-sign-up/sign-in with role-based landing, pending-reader approval, reader queue + detail
-page + ratings/notes/recusal, editor dashboard with the six-status decision workflow,
-Member Manager (roles, activate/deactivate, genre staffs, audit trail), reading
-assignments with staff fan-out, CSV export, password recovery, and demo access behind a
-build-time switch. The layout also holds at phone width since Nov 19.
+**The class deadline (Nov 24, 2026) has passed and the app is live.** What remains is the
+post-course list in §13.
+
+**Live and working:** public submission form with browser-side metadata stripping *and a
+"you can't submit while signed in" gate (decision 25)*, sign-up/sign-in with role-based
+landing, pending-reader approval, reader queue + detail page + ratings/notes/recusal,
+editor dashboard with the six-status decision workflow, Member Manager (roles,
+activate/deactivate, genre staffs, audit trail), reading assignments with staff fan-out,
+CSV export, password recovery, demo access behind a build-time switch, and the **letter
+outbox** — the queue, the Letters panel and the Letters tab are live; the sending function
+is **not deployed** and no Resend key is set. The layout holds at phone width.
 
 **URLs:** site https://hanover-cs461.github.io/senior-project-2026-2027-Alexis-Brockway/
 (including `/tutorial/`) · app at **`/app/`** under it:
@@ -57,26 +62,29 @@ https://hanover-cs461.github.io/senior-project-2026-2027-Alexis-Brockway/app/ ·
 project `qsynlsbltpnhzncpqerz`. The URL is repo-bound (it belongs to the `Hanover-CS461`
 org), which is why a custom domain is first on the §13 list.
 
-**Verified Nov 19, 2026** (read-only; nothing about the app changed to get these):
-`npm test` **112/112**, `npm run test:e2e` **19/19**, lint and `tsc -b` clean, all
-three live URLs 200, both auth probes landing on the Pages app, and a 19-check browser
-pass over the deployed URL covering the Staffs column, the genre chips, the Reading
-panel, and the *Assigned to you* box. No console errors beyond the Pages fallback's own
-404. Also proved that day: the reader-approval policy is live in Postgres
-(`db_is_the_gate` → `true`), a password-reset mail **reached a real inbox and its link
-worked**, the two probe objects were deleted, and the layout holds at 390px.
+**Verified Dec 1, 2026** (`./scripts/acceptance.sh`, read-only, **8/8 green**): `npm test`
+**130** passed, `npm run test:e2e` **21** passed, lint and `tsc -b` clean, `/`, `/app/`
+and `/tutorial/` all 200, both auth probes land on the Pages app, keep-alive green. Browser
+checks that day on the **deployed** app: `/app/submit?genre=fiction` at 390px shows the
+signed-in gate with **0** horizontal overflow and returns the form on the same URL after
+signing out; the Letters tab opens the live queue as Chief.
 
-**Deadline week:** Nov 23 is the code freeze (docs only after), and the morning of
-Nov 24 is `./scripts/acceptance.sh` — one command, eight checks, one verdict.
+**Nov 19, 2026** (kept for the record): 112/112 and 19/19, the reader-approval policy
+proved in Postgres (`db_is_the_gate` → `true`), a password-reset mail **reached a real
+inbox and its link worked**, the two probe objects deleted, and the layout held at 390px.
+The narrative is in `agent-docs/history.md`.
 
 **Facts worth knowing before you trust a green light:**
 
-- **The Supabase CLI has never been linked** on this machine, so the working path for
-  schema changes is a **manual paste into the dashboard SQL editor** by the user. Order
-  is always: write the migration → commit → *user pastes* → push. See §7.
-- **The live project is not demo-only.** It holds a real manuscript submitted through
-  the public form, a student reader, and the owner's own second account. Never treat a
-  non-seed row as junk. Keep personal addresses out of every doc in this repo.
+- **Schema changes reach production by paste.** The Supabase CLI has never been *linked*
+  on this machine (no DB password), so the order is: write the migration → commit → *user
+  pastes* → push. **Edge Functions and secrets are the exception:** `--project-ref` plus a
+  personal access token deploys them with no link and no Docker (§3, `gotchas.md` §9).
+- **The live project is not demo-only, and it has grown.** Nine submissions, not six: the
+  six seeds, "Among Us" (`Accepted`), **"exmple 1"** (`Received`) and **"Luna"**
+  (`Rejected`). The last two arrived through the public form, and Luna went through the
+  decision workflow — which is what queued the two `email_outbox` rows. Never treat a
+  non-seed row as junk (decision 23). Keep personal addresses out of every doc in this repo.
 - **The published demo Chief can read `authors`**, so demo access is a gate before a
   real reading period, not a cosmetic cleanup (issue #7, phase 2: delete the accounts).
 - **Auth email delivery is proven once, volume is not.** On Nov 19 a password-reset
@@ -85,12 +93,11 @@ Nov 24 is `./scripts/acceptance.sh` — one command, eight checks, one verdict.
   rate-limited demo mailer, so this is proof the flow works, not a mail service for a
   reading period — Resend (#8) is still the answer at volume.
 
-**Open, and only a human can close it:** the #7 phase-2 account deletion is pending.
-The reader-approval `pg_policies` check was **run Nov 19 and passed**
-(`db_is_the_gate` → `true`), so the database is the gate, not just the app; the two
-documented probe objects were **deleted Nov 19 and proved from outside**; and auth mail
-was **proven to deliver** to a real inbox whose link worked. `STATUS.md` keeps the live
-list with owners.
+**Open, and only a human can close it:** #7 phase 2 (delete the published demo accounts,
+not rotate them), #8's sending half (a Resend `re_…` key and a short-lived `sbp_…` token,
+then two CLI commands — §8), and the club's DNS, which is what turns letters from "to my
+own inbox" into "to a writer". Everything else that was pending on Nov 19 is done and
+proved. `STATUS.md` keeps the live list with owners.
 
 ---
 
@@ -112,6 +119,7 @@ list with owners.
 | `npm run test:e2e` | Playwright (starts/reuses the dev server on :5173) |
 | `npm run db:login` / `db:link` | One-time CLI setup. **Neither has ever succeeded here** |
 | `npm run db:push` / `db:push:dry` | Apply migrations to the linked project — **unavailable until `db:link` works** |
+| `npx supabase functions deploy <name> --project-ref <ref> --use-api` | Deploy an Edge Function. **Works without `db:link`** — a personal access token is enough, and `--use-api` bundles server-side so no Docker. `npx supabase secrets set NAME=value --project-ref <ref>` works the same way |
 | `npm run db:new -- <name>` | Create a new empty migration file |
 | `npm run db:start` / `db:stop` / `db:reset` | Local stack — needs Docker, which is not installed |
 | `./scripts/acceptance.sh` | **One-command deadline check**: the two suites, three live URLs, both auth probes, last keep-alive run, one verdict. Read-only; `--no-suites` skips the ~1 min of tests |
@@ -177,8 +185,8 @@ list with owners.
 | `agent-docs/` | **Current** | `gotchas.md`, `history.md`, `decisions.md` — the long tail of this file |
 | `app/` | **The app** | React + Vite + TS submission manager |
 | `app/src/pages/` | Current | HomePage, GenrePage, GenreRulesPage, SubmitPage, LoginPage, ForgotPasswordPage, ResetPasswordPage, ReaderQueuePage, ReaderSubmissionPage, EditorDashboardPage, EditorSubmissionPage |
-| `app/src/components/` | Current | `RequireAuth.tsx` (route guard), `MemberManager.tsx` (staff admin), `ExportPanel.tsx` (CSV export), `DemoAccessBox.tsx` (the only module holding the published demo logins), `PasswordField.tsx` (input + Show/Hide toggle) |
-| `app/src/lib/` | Current | `supabase.ts` (client + `authLinkError`), `auth.tsx` (`useAuth`/`memberLoading`/recovery flag), `appUrl.ts`, `authLink.ts`, `roles.ts`, `staffs.ts`, `assignments.ts`, `statuses.ts`, `membership.ts`, `csv.ts` + `exportData.ts`, `download.ts`, `demoAccounts.ts`, `demoMode.ts`, `scrub.ts` |
+| `app/src/components/` | Current | `RequireAuth.tsx` (route guard), `MemberManager.tsx` (staff admin), `ExportPanel.tsx` (CSV export), `LetterOutbox.tsx` (the Letters panel and tab), `DemoAccessBox.tsx` (the only module holding the published demo logins), `PasswordField.tsx` (input + Show/Hide toggle) |
+| `app/src/lib/` | Current | `supabase.ts` (client + `authLinkError`), `auth.tsx` (`useAuth`/`memberLoading`/recovery flag), `appUrl.ts`, `authLink.ts`, `roles.ts`, `staffs.ts`, `assignments.ts`, `statuses.ts`, `membership.ts`, `csv.ts` + `exportData.ts`, `download.ts`, `outbox.ts` + `emailOutbox.ts` (letter kinds, queue, send invoke), `demoAccounts.ts`, `demoMode.ts`, `scrub.ts` |
 | `app/src/data/` | Current | `genres.ts` (real Kennings rules — source of truth), `members.ts` (roles + types) |
 | `app/supabase/migrations/` | **Canonical** | Versioned schema (tables, functions, RLS, storage, audit) |
 | `app/supabase/seed.sql` | Current | Six sample submissions + authors (`on conflict do nothing`), applied to the live project |
@@ -246,6 +254,16 @@ cannot read identity even by calling the database directly.
   expected to read this piece". A staff-wide assign is a fan-out of rows, not a second
   kind of record. Readers read their own rows, the chief reads all, and **only the chief
   writes**. No `week_of` column on purpose.
+- `email_outbox` — `id, submission_id (FK), kind, status, queued_at, sent_at, attempts,
+  last_error`, with `unique (submission_id, kind)`. One row = "this writer is owed this
+  letter", and the duplicate key is how a second letter of the same kind is refused.
+  `kind` admits only `received` / `accepted` / `rejected` — **Hold sends nothing** — and
+  `status` / `sent_at` travel together, the same shape as a decision. **No recipient
+  column:** the address is read from `authors` at send time, so a leaked row leaks no
+  identity. Editors queue and withdraw *unsent* rows; there is **no UPDATE policy at all**,
+  so only the Edge Function with the service role marks one sent. The receipt is written by
+  a `security definer` trigger on `authors`, because anon must never have INSERT on a mail
+  queue (decision 24). Live since Nov 19; two rows are queued and nothing has been sent.
 
 **Helper functions** (all `security definer`): `member_count()`, `is_active_member()`,
 `is_editor()` (any editor role, active), `is_chief_editor()` (active chief only).
@@ -287,8 +305,9 @@ deploy pipeline / frontier operations. Read it before touching auth, uploads, or
 
 1. **Paste the migration before pushing code that reads a new column.** PostgREST answers
    `42703 column … does not exist`, which blanks the page. The paste is manual, the push
-   is not — so: write → commit → *user pastes* → push. The CLI has never been linked, so
-   there is no shortcut.
+   is not — so: write → commit → *user pastes* → push. The CLI has never been *linked*
+   (no DB password), so a migration has no shortcut — but `functions deploy` and
+   `secrets set` do, with `--project-ref` plus a personal access token (§3, §8 #8).
 2. **A dashboard "Saved" is not saved until something outside the dashboard proves it.**
    The Site URL reported success twice while the project kept `localhost:3000`. The proof
    is the invalid-token probe in `gotchas.md` §2 — one request, no email.
@@ -312,6 +331,12 @@ deploy pipeline / frontier operations. Read it before touching auth, uploads, or
 
 ### Other conventions worth repeating here
 
+- **The public form is the anonymous door.** `submissions`, `authors` and the
+  `manuscripts` upload are granted **`to anon` only**, so a tester who is still signed in
+  gets `42501` (and the table-less Storage message first). That refusal is correct — do
+  not widen the policies to `authenticated` — and since Dec 1 `/submit` says *"You can't
+  submit while signed in"* with one button that signs out and returns the same URL. Test
+  the form in a private window. Full entry: `gotchas.md` §7.
 - **A CSV is executable content.** Exported cells get an apostrophe prefix when they
   start with `=`, `+`, `-` or `@` (`escapeCell()` in `lib/csv.ts`).
 - **A `<select>` is not a safe control for an irreversible action** (a wheel-scroll
@@ -363,18 +388,27 @@ Repo: `Hanover-CS461/senior-project-2026-2027-Alexis-Brockway`.
   club's DNS for SPF/DKIM. The built-in mailer *does* deliver (proved Nov 19 to one real
   inbox, link and all), so this is now about volume and spam placement rather than a
   broken flow.
-  *Phase 1 shipped Nov 20*: `20261120000000_email_outbox.sql` (table + RLS + the receipt
-  trigger), `send-letters` Edge Function, the Letters panel on `/editor/:id`, and a
-  Letters tab on the dashboard. A receipt is queued on submit, **Accepted and Rejected
-  queue a letter, Hold queues nothing** — `email_outbox.kind` refuses `'hold'`, so that
-  is a database rule. Deciding and sending stay separate acts, which is what lets an
-  undo withdraw an unsent letter (the one narrow DELETE policy in the schema: unsent
-  rows only). The function holds the only Resend key and asks `is_editor()` with the
-  *caller's* token before the service-role client exists. **Still open:** the three
-  letter texts are drafts in a CW-major's voice, Resend needs the club's DNS before it
-  can write to anyone but the account holder (send from `onboarding@resend.dev` until
-  then), and the suites never press Send — a send is a real email, so `dryRun` is how
-  the wording is checked.
+  *Phase 1 shipped Nov 20, and is live as of Dec 1*: `20261120000000_email_outbox.sql`
+  (table + RLS + the receipt trigger), `send-letters` Edge Function, the Letters panel on
+  `/editor/:id`, and a Letters tab on the dashboard. A receipt is queued on submit,
+  **Accepted and Rejected queue a letter, Hold queues nothing** — `email_outbox.kind`
+  refuses `'hold'`, so that is a database rule. Deciding and sending stay separate acts,
+  which is what lets an undo withdraw an unsent letter (the one narrow DELETE policy in
+  the schema: unsent rows only). The function holds the only Resend key and asks
+  `is_editor()` with the *caller's* token before the service-role client exists.
+  **The migration is pasted and proved from outside:** the API went `PGRST205` → a real
+  table, an anon INSERT answers `42501`, the test chief reads `[]`, and the deployed
+  Letters tab says *Nothing waiting to go out*. The receipt trigger can only be proved by
+  a real submission, so a new submission should appear there as `received`.
+  **Still open — the function is not deployed and no Resend key is set.** Two commands,
+  no `db:link` and no Docker, given a personal access token (`sbp_…`):
+  `npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev
+  --project-ref qsynlsbltpnhzncpqerz`, then
+  `npx supabase functions deploy send-letters --project-ref qsynlsbltpnhzncpqerz
+  --use-api`. Then `{"dryRun": true}` proves all three letter texts without mailing
+  anyone. Also open: the texts are drafts in a CW-major's voice, Resend needs the club's
+  DNS before it can write to anyone but the account holder, and the suites never press
+  Send — a send is a real email, so `dryRun` is how the wording is checked.
 
 **Shared blocker (#6, #7 phase 2):** an assignment and an account deletion are both
 *writes*, and the suites are read-only. Decide the throwaway-account / cleanup strategy
@@ -424,6 +458,10 @@ Numbers are stable and cited from code — full reasoning in `agent-docs/decisio
 24. **A letter is queued, not sent; Hold says nothing** (Nov 20) — deciding earns a row
     in `email_outbox`, pressing Send is a separate act so an undo can still withdraw it,
     and `kind` refuses `'hold'` because Hold is a delay, not an answer.
+25. **The public form is the anonymous door, and the page says so** (Nov 19) — a signed-in
+    tester is refused by all three `to anon` policies, so `/submit` explains it and offers
+    a sign-out button. Widening them to `authenticated` was rejected: it grants nothing new
+    and makes "a writer" mean nothing.
 
 ---
 
@@ -502,12 +540,21 @@ needs:
 
 ---
 
-## 13. Plan — after Nov 24, 2026
+## 13. Plan — after the Nov 24 deadline (as of Dec 1, 2026)
 
-The class deadline (**Nov 24, 2026**) needs one thing: a live URL to the working app.
-That exists. Everything below is post-deadline work, in the order that matters.
+The class deadline has passed with the app live at the URL in §2. Everything below is
+post-course work, in the order that matters.
 
-1. **Custom domain — the change that actually matters.** The app currently lives at a URL
+1. **Finish the letters (#8 phase 1).** The table, RLS, receipt trigger, panel and tab are
+   live and proved; only the sending half is missing. Deploy `send-letters`, set
+   `RESEND_API_KEY` + `FROM_EMAIL` (two commands, §8), run `dryRun` to approve the three
+   texts, then put one receipt in your own inbox. Shortest path to a demo where email
+   visibly works.
+2. **Delete the demo accounts (#7 phase 2)** — a gate before a real reading period, not a
+   cleanup: the published Chief can read `authors` and the passwords are in git history, so
+   the accounts must be **deleted**, not rotated. `member_audit.target_user_id` has no
+   `ON DELETE CASCADE`, so audit rows naming them go first.
+3. **Custom domain — the change that actually matters.** The app currently lives at a URL
    owned by the `Hanover-CS461` org, which will not outlive the course. Kennings already
    owns `kenningsliteraryjournal.com`, so `app.kenningsliteraryjournal.com` is a DNS
    record, not a purchase: add a `CNAME` file to the published site, point DNS
@@ -516,23 +563,24 @@ That exists. Everything below is post-deadline work, in the order that matters.
    `additional_redirect_urls`, the README, and the live URLs in §2 above. **Blocker:**
    access to Kennings' DNS. Without it, design around the `github.io` URL rather than
    planning for a domain.
-2. **Transfer the repo** to a Kennings org so the code outlives the course. The Pages URL
+4. **Real email properly (#8 phase 0).** Resend as Supabase Auth's SMTP once the domain is
+   verified — SPF/DKIM on the same DNS as item 3 — which also turns password recovery from
+   "works in a demo" into "works".
+5. **Transfer the repo** to a Kennings org so the code outlives the course. The Pages URL
    changes on transfer, which is exactly why the domain comes first.
-3. **Only then consider a different host.** Netlify or Cloudflare Pages would skip the
+6. **Only then consider a different host.** Netlify or Cloudflare Pages would skip the
    `404.html` hack (native SPA rewrites) and let the app build in its own pipeline — a
    maintainability win, paid for with an account. Do **not** move the app to the site
    root: that breaks the existing proposal link.
-4. **Real email (#8).** Resend as SMTP for auth, then decision letters via an outbox.
-   This also turns password recovery from "works in a demo" into "works."
-5. **Delete the demo accounts (#7 phase 2)** — a gate before a real reading period, not a
-   cleanup.
-6. **Join-with-a-code** instead of open self-signup (the remainder of #1), and reading
+7. **Join-with-a-code** instead of open self-signup (the remainder of #1), and reading
    weeks / workload counts for #6.
 
 **Already decided, do not reopen** (reasoning in `agent-docs/decisions.md`): metadata is
 stripped in the browser at intake (#16), the stored object name is generic (#17), demo
 access is build-time (#18), approval is chief-only and pending-by-default (#19), staffs
-are labels and assignments are chief-only highlights (#21, #22).
+are labels and assignments are chief-only highlights (#21, #22), and the public form stays
+anonymous — a signed-in member is told to sign out rather than have the policies widened
+(#25).
 
 **Hosting never fixes the free-tier pause** — that stays the keep-alive cron's job. The
 cron itself dies after 60 days of repository inactivity; any commit restarts it.
