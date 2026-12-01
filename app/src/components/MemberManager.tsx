@@ -161,7 +161,10 @@ function MemberManager() {
         Change roles or deactivate members. Deactivating is a soft delete —
         their history is kept, but they lose access immediately. New sign-ups
         arrive <strong>inactive</strong>: activating one is how you approve a
-        reader, and until you do they can see nothing.
+        reader, and until you do they can see nothing. Your own row is
+        read-only — the database refuses a self-demotion even if this page is
+        bypassed, because a club with no active Chief Editor cannot be repaired
+        from the app.
       </p>
 
       {error && <p className="error">{error}</p>}
@@ -193,17 +196,32 @@ function MemberManager() {
                     </td>
                     <td>{m.email}</td>
                     <td>
-                      <select
-                        value={m.role}
-                        disabled={isSelf || busy}
-                        onChange={(e) => changeRole(m, e.target.value as MemberRole)}
-                      >
-                        {MEMBER_ROLES.map((r) => (
-                          <option key={r.value} value={r.value}>
-                            {r.label}
-                          </option>
-                        ))}
-                      </select>
+                      {/* Not a disabled dropdown: a greyed control on your own row
+                          reads as a broken page. The rule itself lives in Postgres
+                          (20261201010000_member_self_change_guard.sql), so this is
+                          only the explanation of a refusal that would happen anyway. */}
+                      {isSelf ? (
+                        <>
+                          <span>{roleLabel(m.role)}</span>
+                          <p className="hint staff-cell-note">
+                            Your own role isn't yours to change
+                          </p>
+                        </>
+                      ) : (
+                        <select
+                          value={m.role}
+                          disabled={busy}
+                          onChange={(e) =>
+                            changeRole(m, e.target.value as MemberRole)
+                          }
+                        >
+                          {MEMBER_ROLES.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                     <td>
                       <div className="staff-chips">
@@ -242,14 +260,18 @@ function MemberManager() {
                       </span>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="btn btn-small"
-                        disabled={isSelf || busy}
-                        onClick={() => toggleActive(m)}
-                      >
-                        {m.active ? 'Deactivate' : 'Activate'}
-                      </button>
+                      {isSelf ? (
+                        <span className="hint">Can't deactivate yourself</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-small"
+                          disabled={busy}
+                          onClick={() => toggleActive(m)}
+                        >
+                          {m.active ? 'Deactivate' : 'Activate'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

@@ -36,13 +36,13 @@ after the deadline (see "What is left").
 
 ## Verified on Dec 1 (`./scripts/acceptance.sh`, 8/8 green)
 
-Read-only, one command, and the numbers below are the ones it printed (the sign-in
-work below re-ran it at 18:06 UTC, which is where the 146/25 come from):
+Read-only, one command, and the numbers below are the ones it printed (the day's work re-ran
+it at 18:39 UTC, which is where the 146/26 come from):
 
 | Check | Result |
 |---|---|
 | `npm test` (unit + live anon-RLS) | **146 passed** |
-| `npm run test:e2e` (Chromium) | **25 passed** |
+| `npm run test:e2e` (Chromium) | **26 passed** |
 | `npm run lint` / `npx tsc -b` | exit 0 (the same warnings only) / clean |
 | Live site, `/app/`, `/tutorial/` | **200 / 200 / 200** |
 | Both auth probes | land on the Pages app |
@@ -78,6 +78,39 @@ adds no horizontal overflow.
 `20261201000000_member_text_limits.sql` needs a paste (it ends with its own proof), and
 email confirmation waits for the Resend key. **The live password policy is done** — see
 below.
+
+### A chief cannot change their own role, and it is not about the dropdown
+
+The Staff tab already rendered the role dropdown and the Deactivate button with
+`disabled={isSelf}` — so the screen said no and the database said nothing. The policy
+behind it asks *"are you a chief editor?"*, never *which* member is being edited, so a
+single `PATCH /rest/v1/members?id=eq.<own row>` with `{"role":"reader"}` walked around it.
+
+The consequence is worse than a mis-click: with **zero active chief editors** nobody can
+approve a reader, assign work, or send a letter, and the bootstrap rule only promotes
+someone while `members` is **empty** — so once the table has rows, the club is bricked and
+only SQL gets it back. That is the argument for putting the rule in Postgres.
+
+`20261201010000_member_self_change_guard.sql` adds a `before update` trigger that refuses a
+changed `role` or `active` when `new.user_id = auth.uid()`, with a sentence the page can
+show instead of `new row violates row-level security policy`. It is a trigger rather than
+`with check (user_id <> auth.uid())` for two reasons: the blunt policy would also forbid a
+chief editing their **own genre-staff chips** (a label, not a permission), and a trigger
+can say why. `auth.uid()` is null in the SQL editor, so emergency repair is unaffected —
+the recipe is now in `gotchas.md` §2.
+
+The UI changed with it: the *(you)* row shows the role as text with "Your own role isn't
+yours to change" rather than a greyed control that reads as a broken page, and the
+Deactivate button is replaced by "Can't deactivate yourself". Asserted read-only in
+`authenticated.spec.ts` (the *(you)* row has no `<select>` and no Deactivate button; every
+other row still does).
+
+**Worth recording:** the new spec failed its first run because the dev server on :5173 was
+serving a stale module — the exact `/mnt/c` watcher trap in `AGENTS.md` §3. Killing by port
+and letting Playwright boot its own server fixed it. 146 unit, 26 e2e.
+
+**Still needs the paste** (`AGENTS.md` §8 item 2): until the migration lands, the screen
+says no and a `PATCH` still says yes.
 
 ### The live password policy, set the same evening
 
@@ -378,6 +411,14 @@ project was awake and the red was a pause or a missed run. Dispatch it before be
 a pause.
 
 ### Anything still waiting on you?
+
+Two SQL pastes from today's sign-in work (both optional-but-cheap, both safe, each ends
+with its own proof), then the letters' sending half:
+
+1. `20261201000000_member_text_limits.sql` — the `members.name` / `members.email` length
+   caps. The form already enforces them; this is the second lock.
+2. `20261201010000_member_self_change_guard.sql` — decision 27. Until it is pasted, the
+   Staff tab says no to a self-demotion and a `PATCH` still says yes.
 
 Everything from the finish-line plan is closed: the SQL policy check, the live decisions,
 the probe objects, the email proof, the phone check and the screenshot

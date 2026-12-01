@@ -355,6 +355,11 @@ deploy pipeline / frontier operations. Read it before touching auth, uploads, or
   `20261201000000_member_text_limits.sql`, and `joinClub` clamps the name rather than
   letting the CHECK refuse the insert (a refused insert would leave the account with no
   member row at all).
+- **A member cannot edit their own `role` or `active`.** Decision 27, enforced by the
+  `members_guard_self_change` trigger (`20261201010000`). The Staff tab shows your own row
+  as text with the reason; any future "edit my profile" feature must stay off those two
+  columns or it will hit *"You cannot change your own role…"*. Own staff-*chips* are still
+  editable — that is the whole reason the rule is a trigger and not a policy.
 - **A CSV is executable content.** Exported cells get an apostrophe prefix when they
   start with `=`, `+`, `-` or `@` (`escapeCell()` in `lib/csv.ts`).
 - **A `<select>` is not a safe control for an irreversible action** (a wheel-scroll
@@ -447,7 +452,12 @@ the same rule on the reset form, `joinClub` clamping, and `e2e/login-validation.
    `members.email` caps. The file ends with its own proof (a catalog read plus a refusal
    test that writes nothing), so expect one notice ending *"— good"*. The form already
    enforces the same limits, so this is belt-and-suspenders rather than urgent.
-2. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
+2. **Paste `20261201010000_member_self_change_guard.sql`** — decision 27: a chief cannot
+   demote or deactivate themselves, refused by Postgres, not by a greyed-out dropdown. The
+   paste ends with `pg_trigger` and a simulated-claim refusal test that rolls itself back,
+   so expect the notice *"refused — You cannot change your own role…"*. Until it lands the
+   Staff tab still *looks* right and a `PATCH` can still walk around it.
+3. **Flip email confirmation** (`enable_confirmations`) in the same session as #8's
    Resend key, so the link actually reaches a stranger. Not before: a Chief cannot
    approve an unconfirmed account.
 
@@ -503,6 +513,10 @@ Numbers are stable and cited from code — full reasoning in `agent-docs/decisio
     address, name 1–100, password 8–72 via `lib/loginForm.ts`), and neither can prove an
     address is real. Sign-in checks only that a password was typed, so old accounts still
     open; email confirmation waits for the Resend key rather than locking real readers out.
+27. **You cannot change your own role** (Dec 1) — a Postgres trigger, not a greyed-out
+    dropdown, refuses a changed `role` or `active` on your own row. Zero active chiefs
+    cannot be repaired from the app (the bootstrap rule needs an empty table), which is why
+    it lives in the database; a staff-*chip* edit on yourself is still allowed.
 
 ---
 

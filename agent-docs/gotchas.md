@@ -207,6 +207,24 @@ an account made under the old six-character rule must still be able to open itse
 **Live since Dec 1: 8 + lowercase/uppercase/digits**, set by that `PATCH` and proved by
 both the read-back and the 422 above.
 
+**A chief editor who must step down needs SQL, because the app refuses.** Since
+`20261201010000_member_self_change_guard.sql` the database refuses any change to your own
+`role` or `active` — the guard is the reason a club cannot brick itself into having no
+active chief. Promote someone else first, then let them demote you; if you are the only
+chief and must hand it over, do both here. The SQL editor has no signed-in user, so
+`auth.uid()` is null there and the guard does not fire:
+
+```sql
+-- 1. the new chief (must be an ACTIVE member already)
+update public.members set role = 'chief_editor' where email = '<new chief email>';
+-- 2. you, stepping down
+update public.members set role = 'staff_editor' where email = '<your email>';
+```
+
+Prefer `staff_editor` over `reader` for a former chief: they keep the queue and lose the
+staff table. `select email, role, active from public.members order by created_at;` shows
+the current ladder, and it should never print zero active `chief_editor` rows.
+
 **Anything that routes on the role must wait for the member row.** `member` is null
 both *before* the lookup finishes and for a session that has no `members` row, so a
 page reading `member?.role` during that gap sees a reader. `AuthProvider` exposes

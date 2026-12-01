@@ -207,6 +207,42 @@ deliberately and record the new one — don't quietly edit the old text.
 
 ---
 
+27. **You cannot change your own role, and the reason is lockout** (Dec 1). The Staff tab
+    already greys out the dropdown and the Deactivate button on the row marked *(you)* —
+    `disabled={isSelf}` — which looks like the rule and is only the courtesy. The policy
+    behind it asks "are you a chief editor?", never *which* member you are editing, so one
+    `PATCH /rest/v1/members?id=eq.<own row>` with `{"role":"reader"}` walked around it.
+
+    *The danger is not a demotion, it is a brick.* With zero **active** chief editors
+    nobody can approve a reader, hand out an assignment, or send a letter — and the
+    bootstrap branch of the join policy only promotes someone while `members` is **empty**.
+    Once the table has rows, a single self-demotion cannot be undone from the app at all;
+    it takes SQL. That is why this is a database rule and not a `disabled` attribute.
+
+    *A trigger, not a tighter policy.* `with check (user_id <> auth.uid())` on "chief
+    updates members" is one line and would also forbid a chief editing their **own**
+    genre-staff chips — a label, not a permission (decision 21) — which the Staff tab
+    offers today. A `before update` trigger refuses only a changed `role` or `active` on
+    your own row, and it can say why: *"You cannot change your own role or deactivate
+    yourself. Another Chief Editor has to do it."* A raw RLS refusal would read as a bug in
+    the page. `new.user_id = auth.uid()` is NULL with no signed-in user, so the guard is a
+    no-op for the SQL editor and the service role: an emergency repair still works.
+
+    *The cost, stated plainly:* a club with a **single** chief cannot hand the job over
+    inside the app. The path is promote a second chief (allowed), then let them demote you.
+    The gentler rule — "cannot demote the **last** active chief" — was rejected as more
+    logic for less: it still lets a chief deactivate themselves in a two-chief club and
+    strand the other one as the only approver.
+
+    *Proved without a demotion.* The probe asks to set a chief's own role to `reader` **and**
+    a staffs value that violates `members_staffs_known` in the same statement, so whichever
+    fence fires, the row is untouched — and the message says which one fired. The paste
+    also ends with a catalog read of `pg_trigger`. The Staff tab's half is asserted in
+    `e2e/authenticated.spec.ts`: the *(you)* row has no dropdown, no Deactivate button, and
+    the sentence explaining why.
+
+---
+
 ## Appendix — glossary (full)
 
 `AGENTS.md` §11 keeps the short list an agent needs constantly. The rest:

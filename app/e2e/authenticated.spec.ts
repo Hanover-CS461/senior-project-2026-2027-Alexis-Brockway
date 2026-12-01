@@ -129,6 +129,34 @@ test.describe('authenticated roles', () => {
     ).toBeVisible()
   })
 
+  test('the chief editor cannot change their own role from the Staff tab', async ({
+    page,
+  }) => {
+    await signIn(
+      page,
+      process.env.TEST_CHIEF_EMAIL!,
+      process.env.TEST_CHIEF_PASSWORD!,
+    )
+    await page.getByRole('button', { name: 'Staff' }).click()
+
+    // Read-only: nothing is clicked that writes. The row marked "(you)" shows
+    // the role as text with the reason, and the Deactivate button is replaced by
+    // a sentence — a disabled control on your own row read as a broken page.
+    const selfRow = page.locator('tr', { hasText: '(you)' })
+    await expect(selfRow).toHaveCount(1)
+    await expect(selfRow.locator('select')).toHaveCount(0)
+    await expect(
+      selfRow.getByText("Your own role isn't yours to change"),
+    ).toBeVisible()
+    await expect(
+      selfRow.getByRole('button', { name: 'Deactivate' }),
+    ).toHaveCount(0)
+    await expect(selfRow.getByText("Can't deactivate yourself")).toBeVisible()
+
+    // Everyone else still gets the control this row lost.
+    await expect(page.locator('tbody select').first()).toBeVisible()
+  })
+
   test('the chief editor can hand a piece to readers', async ({ page }) => {
     await signIn(
       page,

@@ -14,6 +14,46 @@ Two rules for keeping this useful:
 
 ---
 
+## Dec 1, 2026 (night) — a chief cannot demote themselves, and the database now says so
+
+Asked for as "a rule that you can't change your editorial status while logged in", and the
+answer was already half there: `MemberManager.tsx` renders the role dropdown and the
+Deactivate button with `disabled={isSelf}`. A screen rule. The policy behind it
+(`"chief updates members"`) asks *"are you a chief editor?"* and never *which* member you
+are editing, so one `PATCH /rest/v1/members?id=eq.<own row>` with `{"role":"reader"}` walked
+straight around it — and that returns `200`.
+
+**Why it is worth a migration rather than a shrug.** With zero **active** chief editors
+nobody can approve a reader, assign a manuscript, or send a letter, and the bootstrap branch
+of the join policy only promotes someone while `members` is **empty**. So a single
+self-demotion cannot be undone from the app at all: it is SQL or nothing.
+
+**A trigger rather than a tighter policy.** `with check (user_id <> auth.uid())` is one line
+and would also stop a chief editing their **own genre-staff chips** — a label, not a
+permission (decision 21) — which the Staff tab offers today. So
+`20261201010000_member_self_change_guard.sql` adds a `before update` trigger that refuses a
+changed `role` or `active` when `new.user_id = auth.uid()`, and raises a sentence instead of
+`new row violates row-level security policy`: *"You cannot change your own role or deactivate
+yourself. Another Chief Editor has to do it."* `auth.uid()` is null in the SQL editor and for
+the service role, so the emergency lever still works — the recipe (`promote, then step down`)
+is in `gotchas.md` §2. A same-value update is allowed, because `is distinct from` is false.
+
+**The page changed with it.** Your own row shows the role as text with *"Your own role isn't
+yours to change"* and *"Can't deactivate yourself"* instead of two greyed controls, which
+read as a broken page rather than a rule. Asserted read-only in `authenticated.spec.ts`: the
+*(you)* row has no `<select>` and no Deactivate button, every other row still does.
+
+**The new spec failed its first run, for a reason already written down.** The dev server on
+:5173 was serving a stale `MemberManager` module — the `/mnt/c` watcher trap in `AGENTS.md`
+§3 — so the row still had its dropdown. Killing by port and letting Playwright boot its own
+server turned it green. Worth the reminder: a browser test failing right after a UI edit is
+usually the server, not the edit.
+
+146 unit, 26 e2e (one new), lint and `tsc -b` clean. **The migration is not pasted yet**, so
+until it is, the screen says no and a `PATCH` still says yes.
+
+---
+
 ## Dec 1, 2026 (evening) — sign-in: what a box can and cannot check
 
 Two questions, one afternoon: *"make sure it's a real email"* and *"so people can't hack
