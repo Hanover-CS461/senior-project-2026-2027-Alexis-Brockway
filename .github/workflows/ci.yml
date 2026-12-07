@@ -1,0 +1,91 @@
+name: CI
+
+# The check that runs on every push and pull request: formatting, lint, a real
+# production build, the unit suite, and one assertion about the built bundle.
+#
+# Deliberately NOT here:
+#   - The Playwright suite (`npm run test:e2e`). It needs a browser download and
+#     a dev server, and its authenticated specs already skip unless TEST_* creds
+#     are present. It runs locally via ./scripts/acceptance.sh.
+#   - The authenticated RLS tests. They need the two test accounts' passwords,
+#     which live in app/.env.test and are never given to CI. They skip cleanly.
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, lint, build, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # The app lives in app/; the repo root is the Jekyll site.
+        working-directory: ./app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Ordered cheapest-first, so a formatting slip reports in seconds instead
+      # of after a full build.
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      # `npm run build` is `tsc -b && vite build`, so this is the type-check too.
+      # A production build refuses to run without VITE_DEMO_MODE; .env.production
+      # supplies it, and CI pins the live value explicitly rather than trusting a
+      # committed file for a security property.
+      - name: Build
+        run: npm run build
+        env:
+          VITE_DEMO_MODE: 'false'
+
+      # The unit suite includes the RLS boundary tests, which talk to the live
+      # Supabase project with the PUBLIC anon key (read-only). A fresh clone is
+      # told to copy .env.production — that is exactly what this does, so the
+      # blind-review tests run here for real instead of skipping.
+      #
+      # The key is public by design (it is inlined into the frontend bundle) and
+      # RLS is what protects the data, so this grants CI nothing a browser does
+      # not already have. If the free-tier project is ever paused, this step is
+      # how you find out.
+      - name: Provide the public anon credentials
+        run: cp .env.production .env
+
+      - name: Test
+        run: npm test
+
+      # Decision 18: a live build must not contain the demo logins — not hidden
+      # in the UI, absent from the bundle. This used to be a manual grep; now it
+      # is a gate, so a change that inlines the credentials fails here.
+      - name: Prove the demo logins are not in the bundle
+        run: |
+          for needle in 'kennings.chief@example.com' 'kennings.reader@example.com'; do
+            if grep -rqF "$needle" dist; then
+              echo "::error::The production bundle contains '$needle'. Demo access must be a build-time decision (decision 18) — see app/src/lib/demoMode.ts."
+              exit 1
+            fi
+          done
+          echo "No published demo credentials in dist/."
