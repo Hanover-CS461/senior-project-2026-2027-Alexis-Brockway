@@ -29,6 +29,17 @@ const NOT_DEPLOYED =
   'Letters are not switched on yet: the send-letters function has not been deployed. ' +
   'See app/supabase/functions/send-letters/README.md.'
 
+// The client's own wording here is "Failed to send a request to the Edge
+// Function", which reads like a network outage. The usual cause is duller: the
+// function was never deployed, so the gateway answers the browser's preflight
+// with a 404 that omits `content-type`, the browser cancels the call, and no
+// response ever reaches this file. That is why the status check below cannot
+// catch it — there is no status to read. (Bitten Dec 7, 2026.)
+const UNREACHABLE =
+  'Could not reach the mail function. The likeliest cause is that it has not ' +
+  'been deployed yet — see app/supabase/functions/send-letters/README.md. If ' +
+  'it is deployed, check its logs in the Supabase dashboard.'
+
 /** Pulls the useful half out of a functions.invoke failure. */
 async function describeInvokeError(e: unknown): Promise<string> {
   const response = (e as { context?: Response }).context
@@ -42,7 +53,9 @@ async function describeInvokeError(e: unknown): Promise<string> {
     }
     return `The mail function answered ${response.status}.`
   }
-  return e instanceof Error ? e.message : 'Could not reach the mail function.'
+  // No response at all: say the likely cause rather than repeating the
+  // client's "failed to send a request" line back at the editor.
+  return UNREACHABLE
 }
 
 /** Every letter queued or sent for one submission. */

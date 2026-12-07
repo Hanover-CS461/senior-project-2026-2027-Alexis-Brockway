@@ -14,6 +14,64 @@ Two rules for keeping this useful:
 
 ---
 
+## Dec 7, 2026 — "Failed to send a request to the Edge Function" was a function that did not exist
+
+**Reported as:** pressing **Send** on the Letters tab answered *"Failed to send a request to
+the Edge Function."* `AGENTS.md` §8 said the function had never been deployed, so the first
+job was to confirm that from outside rather than believe the docs.
+
+**Confirmed, twice, in different voices.** A `curl` POST to
+`/functions/v1/send-letters` answered `404` with
+`{"code":"NOT_FOUND","message":"Requested function was not found"}` and
+`sb-error-code: NOT_FOUND`. The browser, meanwhile, reported a transport failure — because
+the gateway's `404` answer to the *preflight* `OPTIONS` allowed
+`authorization, x-client-info, apikey` but **not** `content-type`, so the real request was
+never sent and there was no response for `describeInvokeError()` to read. That is why the
+friendly "not switched on yet" text never appeared: the app was matching on `404` with a
+`context`, and this failure has no context at all. Recorded in `gotchas.md` §9 with the
+diagnostic order (POST → preflight → secrets).
+
+**Deployed** with the one command that needs no `db:link` and no Docker:
+
+```
+SUPABASE_ACCESS_TOKEN=sbp_… npx supabase functions deploy send-letters \
+  --project-ref qsynlsbltpnhzncpqerz --use-api
+```
+
+The token was a short-lived personal access token supplied for this session and passed
+through the environment; it was never written to a file or to the repo.
+
+**Proved from outside, each probe doing a different job:**
+
+| Probe | Result |
+|---|---|
+| `POST` no token | `401` *Missing authorization header* (the function exists) |
+| `POST` with the public anon key | `403` *"Only an active editor may send letters."* — `is_editor()` said no, in Postgres |
+| `OPTIONS` preflight | `200`, `content-type` allowed (the browser path is open now) |
+| `POST {"dryRun": true}` as the test Chief | **5 letters**, `sent: 0`, `failed: 0`, `skipped: 0` |
+| `POST {}` (real send) | `503` *"Mail is not configured yet…"* — the key check runs before the queue is read, so this wrote nothing |
+
+The five letters: three receipts (**"Luna"**, **"extra credit"**, **"extracredit"**), one
+rejection (Luna) and one acceptance (extracredit). The live project had grown again —
+**eleven** submissions now, two of them filed on Dec 7 at 11:53 UTC, one of which was
+decided `Accepted` a minute later, which is where the newest letters came from. Nothing was
+sent and nothing was written; every row is still `queued`.
+
+**Fixed in the app the same session.** `describeInvokeError()` now returns a message naming
+the likely cause when the failure carries no response (*"the likeliest cause is that it has
+not been deployed yet"*) instead of repeating the client's network-sounding line back at
+the editor. `lib/emailOutbox.test.ts` pins four shapes: no-response, `404` with a body, the
+function's own `403`, and a successful answer. `npm test` **150 passed** (was 146),
+`tsc -b` clean, lint exit 0 with the same warnings.
+
+**Still missing, and it is one thing:** `RESEND_API_KEY` (and `FROM_EMAIL`, e.g.
+`onboarding@resend.dev`). `secrets list` shows only the platform's own keys. Until that is
+set, Send answers the `503` above; after it, one real receipt to the account holder's own
+inbox is the honest proof, because Resend cannot write to a stranger until the club's DNS
+carries SPF/DKIM.
+
+---
+
 ## Dec 1, 2026 (night) — a chief cannot demote themselves, and the database now says so
 
 Asked for as "a rule that you can't change your editorial status while logged in", and the

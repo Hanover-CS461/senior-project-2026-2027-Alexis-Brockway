@@ -40,6 +40,27 @@ supabase secrets set FROM_EMAIL=onboarding@resend.dev   # until DNS is sorted
 supabase functions deploy send-letters
 ```
 
+**Without a linked CLI** (this machine has never run `db:link`), both work with a
+personal access token instead — no Docker, no dashboard, no link:
+
+```bash
+npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev \
+  --project-ref qsynlsbltpnhzncpqerz
+npx supabase functions deploy send-letters \
+  --project-ref qsynlsbltpnhzncpqerz --use-api
+```
+
+**Deployed that way on Dec 7, 2026, and proved from outside:** no token → `401`, anon
+token → `403` *"Only an active editor may send letters."* (the `is_editor()` gate), and the
+test Chief's `{"dryRun": true}` rendered the whole queue with `sent: 0`. A real send with
+no secrets answers `503 "Mail is not configured yet"` — the key check runs before the queue
+is read, so it writes nothing.
+
+If the app says **"Failed to send a request to the Edge Function"**, that is not a network
+outage: it means no response reached the browser at all. Check the function exists
+(`curl -X POST <url>` → a readable `404 NOT_FOUND` means it is not deployed) before
+hunting anything else; `agent-docs/gotchas.md` §9 has the full diagnostic order.
+
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are
 provided to the function by the platform. Do not set them yourself.
 

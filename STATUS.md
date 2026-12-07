@@ -1,4 +1,4 @@
-# Project status — Dec 1, 2026
+# Project status — Dec 7, 2026
 
 Everything in one place: what is live, what was verified and when, what shipped
 today, and what is left. `AGENTS.md` is the short handoff for agents (state,
@@ -31,6 +31,61 @@ reader cannot learn who wrote a piece even by calling the database directly.
 The URL is owned by the class organization and **will not outlive the course**.
 The fix is a DNS record on `kenningsliteraryjournal.com`, deliberately scheduled
 after the deadline (see "What is left").
+
+---
+
+## Dec 7 — the letter function exists now; the key is what is left
+
+**What you saw:** pressing **Send** answered *"Failed to send a request to the Edge
+Function"* — a sentence that reads like the internet being down. It was not. The
+`send-letters` function had never been deployed, so there was nothing at the address the
+button called.
+
+**Why it disguised itself.** Before the browser is allowed to call a function it asks
+permission first (a cross-origin preflight request). With no function deployed, that
+permission request is answered `404`, and the answer does not list `content-type` among the
+headers it allows — so the browser cancels the call before it is ever sent, and the mail
+client library reports its generic "failed to send a request" line, with no HTTP status for
+the app to read and explain. Same dead number, different dial tone.
+
+**Fixed, and proved from outside (no dashboard, no "Success" to trust):**
+
+| Probe | Before | Now |
+|---|---|---|
+| `POST` with no token | `404 NOT_FOUND` | `401` *Missing authorization header* |
+| `POST` with the public anon key | `404 NOT_FOUND` | `403` *"Only an active editor may send letters."* — Postgres's `is_editor()` gate |
+| `POST {"dryRun": true}` as the test Chief | — | **5 letters** rendered, `sent: 0`, `failed: 0` |
+| Preflight `OPTIONS` | `404`, `content-type` not allowed | `200`, `content-type` allowed |
+| `POST` with no key set, no `dryRun` | — | `503` *"Mail is not configured yet…"* |
+
+The five letters waiting are three receipts ("Luna", "extra credit", "extracredit"), one
+rejection ("Luna") and one acceptance ("extracredit"). All five render with the writer's
+name, subject and plain-text body, so the wording can be read before anything is mailed.
+
+**Also changed:** `describeInvokeError()` in `lib/emailOutbox.ts` no longer repeats the
+bootless "failed to send a request" line. With no response to read, it now says the
+likeliest cause is that the function has not been deployed and points at its README.
+`lib/emailOutbox.test.ts` (4 tests) pins the four shapes: browser-side failure, `404`, the
+function's own `403`, and a successful answer. Suite: **150 passed**.
+
+**Deploy recipe that worked** (one line, no `db:link`, no Docker, no dashboard):
+`npx supabase functions deploy send-letters --project-ref qsynlsbltpnhzncpqerz --use-api`
+with a `sbp_…` personal access token in `SUPABASE_ACCESS_TOKEN`. The project's secrets now
+show only the platform's own; **`RESEND_API_KEY` and `FROM_EMAIL` are still unset**, and
+that is the one remaining step before a letter reaches a writer.
+
+### What is left on letters, exactly
+
+One command, once a Resend key exists:
+
+```bash
+npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev \
+  --project-ref qsynlsbltpnhzncpqerz
+```
+
+Then press **Send** and check your own inbox — `onboarding@resend.dev` can only deliver to
+the address that owns the Resend account until the club's DNS carries SPF/DKIM records.
+Letters to writers stay blocked on the club, not the code.
 
 ---
 
@@ -233,7 +288,8 @@ the seed file describes:
   `demo-reset.sql` touches seed UUIDs only, so it leaves them alone (decision 23).
 - **Two letters are queued** in `email_outbox`, both for Luna (`received` and `rejected`,
   both `queued`). That is the receipt trigger and the decision path proved on real data.
-  Nothing has been sent — the sending function is not deployed and no Resend key is set.
+  *(Dec 7: five now — see the Dec 7 section. Still nothing sent: the function is deployed
+  but no Resend key is set.)*
 - **Seed statuses are back where the seed says.** The Nov 17 drift was reverted by
   `demo-reset.sql`: *The Last Ferry* is `In review`, *Porcelain* is `Shortlist`.
 - **Eight member rows, one pending.** The pending one is the owner's own second signup
@@ -297,7 +353,7 @@ Dec 1 — letters live except the sending, and the public form states its rule:
   queue.
 - **Real data settled the rest:** "exmple 1" and "Luna" arrived through the public form,
   and Luna was decided `Rejected` — which queued the `received` and `rejected` letters.
-  Nothing has been sent: the function is not deployed and no Resend key is set.
+  Nothing has been sent: the function is deployed (Dec 7) but no Resend key is set.
 
 Nov 18 — the two halves of the editor's people-work:
 
@@ -432,21 +488,21 @@ the 101-character name and 262-character email probes now answer `23514` naming
 first text-limits paste had silently not landed, and only the probe caught it — see
 `AGENTS.md` §8.
 
-What is left is **letters' sending half**, and it is two credentials plus one command:
+What is left is **letters' sending half**, and since Dec 7 it is **one credential and one
+command** (the deploy is done and proved):
 
 1. a Resend `re_…` key (free account, "Sending access" — no DNS needed for the test
-   sender, which can only mail your own address);
-2. a short-lived Supabase `sbp_…` access token, or you run the two commands yourself.
+   sender, which can only mail your own address).
 
-Then: `secrets set` + `functions deploy … --use-api`, a `dryRun` to approve the three
-letter texts (nothing is mailed), and one real receipt to your own inbox. Details in
-`AGENTS.md` §8 #8.
+Then `secrets set RESEND_API_KEY=… FROM_EMAIL=onboarding@resend.dev --project-ref …` and one
+real receipt to your own inbox. The `dryRun` wording check already passed (5 letters, Dec 7).
+Details in `AGENTS.md` §8 #8.
 
 ### Open issues, in the order I would defend
 
 | Order | Issue | Why here |
 |---|---|---|
-| 1 | **#8 phase 1** — deploy `send-letters` + set the Resend key | The queue, the panel and the trigger are live and proved; only the sending half is missing, and it is two commands plus a dry run |
+| 1 | **#8 phase 1** — set the Resend key | The function is deployed and gated (Dec 7); the texts are approved by `dryRun`; only the key is missing |
 | 2 | **#7 phase 2** — delete the published demo logins | **A gate, not a date:** no published credential may exist when the first real manuscript arrives. The switch (phase 1) is done; the accounts still exist |
 | 3 | **#8 phase 0** — Resend as Supabase Auth's SMTP | Blocked on the club's DNS; turns "a reset mail arrived once" into "mail survives a reading period" |
 | 4 | **#6 remainder** — reading weeks and workload counts | Phase 1 (assignments) is built and live; weeks are a scheduling feature, not a security one; the decided model is recorded in `AGENTS.md` §9 #22 |

@@ -42,7 +42,7 @@ page on Sep 23, 2026 and live in the app (`app/src/data/genres.ts`).
 
 ---
 
-## 2. Current status (Dec 1, 2026)
+## 2. Current status (Dec 7, 2026)
 
 **The class deadline (Nov 24, 2026) has passed and the app is live.** What remains is the
 post-course list in §13.
@@ -53,8 +53,11 @@ landing, pending-reader approval, reader queue + detail page + ratings/notes/rec
 editor dashboard with the six-status decision workflow, Member Manager (roles,
 activate/deactivate, genre staffs, audit trail), reading assignments with staff fan-out,
 CSV export, password recovery, demo access behind a build-time switch, and the **letter
-outbox** — the queue, the Letters panel and the Letters tab are live; the sending function
-is **not deployed** and no Resend key is set. The layout holds at phone width.
+outbox** — the queue, the Letters panel and the Letters tab are live, and since **Dec 7**
+`send-letters` is **deployed and gated** (a non-editor's token gets the database's 403; a
+`dryRun` renders all five queued letters and writes nothing). What is missing is the Resend
+key, so a real Send answers a clear `503` instead of mailing anyone. The layout holds at
+phone width.
 
 **URLs:** site https://hanover-cs461.github.io/senior-project-2026-2027-Alexis-Brockway/
 (including `/tutorial/`) · app at **`/app/`** under it:
@@ -74,6 +77,13 @@ proved in Postgres (`db_is_the_gate` → `true`), a password-reset mail **reache
 inbox and its link worked**, the two probe objects deleted, and the layout held at 390px.
 The narrative is in `agent-docs/history.md`.
 
+**Dec 7, 2026:** `send-letters` deployed and proved from outside, without a linked CLI — a
+missing function answered `404 NOT_FOUND`, and now a no-token call answers `401`, an anon
+token `403` *"Only an active editor may send letters."*, and the test Chief's `dryRun`
+prints **5** letters (three receipts, one rejection, one acceptance) with `sent: 0`. A real
+Send (no key set) answers `503` *"Mail is not configured yet."* Unit suite is now **150**
+(`emailOutbox.test.ts` added). Details: `agent-docs/history.md`, `gotchas.md` §9.
+
 **Facts worth knowing before you trust a green light:**
 
 - **Sign-in is checked in the browser now (Dec 1, decision 26).** `lib/loginForm.ts`
@@ -90,11 +100,13 @@ The narrative is in `agent-docs/history.md`.
   on this machine (no DB password), so the order is: write the migration → commit → *user
   pastes* → push. **Edge Functions and secrets are the exception:** `--project-ref` plus a
   personal access token deploys them with no link and no Docker (§3, `gotchas.md` §9).
-- **The live project is not demo-only, and it has grown.** Nine submissions, not six: the
-  six seeds, "Among Us" (`Accepted`), **"exmple 1"** (`Received`) and **"Luna"**
-  (`Rejected`). The last two arrived through the public form, and Luna went through the
-  decision workflow — which is what queued the two `email_outbox` rows. Never treat a
-  non-seed row as junk (decision 23). Keep personal addresses out of every doc in this repo.
+- **The live project is not demo-only, and it keeps growing.** **Eleven** submissions, not
+  six: the six seeds, "Among Us" (`Accepted`), **"exmple 1"** (`Received`), **"Luna"**
+  (`Rejected`), and two more that arrived Dec 7 — **"extra credit"** (`Received`) and
+  **"extracredit"** (`Accepted`). The last four came through the public form and two went
+  through the decision workflow, which is what queued the five `email_outbox` rows. Never
+  treat a non-seed row as junk (decision 23). Keep personal addresses out of every doc in
+  this repo.
 - **The published demo Chief can read `authors`**, so demo access is a gate before a
   real reading period, not a cosmetic cleanup (issue #7, phase 2: delete the accounts).
 - **Auth email delivery is proven once, volume is not.** On Nov 19 a password-reset
@@ -104,8 +116,8 @@ The narrative is in `agent-docs/history.md`.
   reading period — Resend (#8) is still the answer at volume.
 
 **Open, and only a human can close it:** #7 phase 2 (delete the published demo accounts,
-not rotate them), #8's sending half (a Resend `re_…` key and a short-lived `sbp_…` token,
-then two CLI commands — §8), and the club's DNS, which is what turns letters from "to my
+not rotate them), #8's sending half (**one** Resend `re_…` key — the deploy is done, the
+`secrets set` command is in §8), and the club's DNS, which is what turns letters from "to my
 own inbox" into "to a writer". Everything else that was pending on Nov 19 is done and
 proved. `STATUS.md` keeps the live list with owners.
 
@@ -423,15 +435,25 @@ Repo: `Hanover-CS461/senior-project-2026-2027-Alexis-Brockway`.
   table, an anon INSERT answers `42501`, the test chief reads `[]`, and the deployed
   Letters tab says *Nothing waiting to go out*. The receipt trigger can only be proved by
   a real submission, so a new submission should appear there as `received`.
-  **Still open — the function is not deployed and no Resend key is set.** Two commands,
-  no `db:link` and no Docker, given a personal access token (`sbp_…`):
+  **Deployed Dec 7; only the key is missing now.** `npx supabase functions deploy
+  send-letters --project-ref qsynlsbltpnhzncpqerz --use-api` succeeded with a personal
+  access token and no `db:link`/Docker, and it was proved from outside: no token → `401`,
+  anon token → `403` *"Only an active editor may send letters."* (the `is_editor()` gate),
+  and the test Chief's `{"dryRun": true}` rendered **5** letters with `sent: 0`. A real
+  Send with no key answers `503` *"Mail is not configured yet."* — so the next act is one
+  command and one key:
   `npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev
-  --project-ref qsynlsbltpnhzncpqerz`, then
-  `npx supabase functions deploy send-letters --project-ref qsynlsbltpnhzncpqerz
-  --use-api`. Then `{"dryRun": true}` proves all three letter texts without mailing
-  anyone. Also open: the texts are drafts in a CW-major's voice, Resend needs the club's
-  DNS before it can write to anyone but the account holder, and the suites never press
-  Send — a send is a real email, so `dryRun` is how the wording is checked.
+  --project-ref qsynlsbltpnhzncpqerz`. Also open: the texts are drafts in a CW-major's
+  voice, Resend needs the club's DNS before it can write to anyone but the account holder,
+  and the suites never press Send — a send is a real email, so `dryRun` is how the wording
+  is checked.
+
+  **The Dec 7 failure worth remembering** (full entry: `gotchas.md` §9): the button said
+  *"Failed to send a request to the Edge Function"*, which sounds like a network outage and
+  was a function that did not exist. The gateway's `404` to the CORS preflight omits
+  `content-type`, so the browser cancels before any response can carry a status to the
+  app. `describeInvokeError()` now says *"the likeliest cause is that it has not been
+  deployed"* for that shape, and `emailOutbox.test.ts` pins it.
 
 **Shared blocker (#6, #7 phase 2):** an assignment and an account deletion are both
 *writes*, and the suites are read-only. Decide the throwaway-account / cleanup strategy
@@ -606,10 +628,10 @@ needs:
 The class deadline has passed with the app live at the URL in §2. Everything below is
 post-course work, in the order that matters.
 
-1. **Finish the letters (#8 phase 1).** The table, RLS, receipt trigger, panel and tab are
-   live and proved; only the sending half is missing. Deploy `send-letters`, set
-   `RESEND_API_KEY` + `FROM_EMAIL` (two commands, §8), run `dryRun` to approve the three
-   texts, then put one receipt in your own inbox. Shortest path to a demo where email
+1. **Finish the letters (#8 phase 1).** The table, RLS, receipt trigger, panel, tab **and
+   the function** are live and proved; only the key is missing. Set `RESEND_API_KEY` +
+   `FROM_EMAIL` (one command, §8), then put one receipt in your own inbox. The three texts
+   are already approved by `dryRun` (5 letters, Dec 7). Shortest path to a demo where email
    visibly works.
 2. **Delete the demo accounts (#7 phase 2)** — a gate before a real reading period, not a
    cleanup: the published Chief can read `authors` and the passwords are in git history, so

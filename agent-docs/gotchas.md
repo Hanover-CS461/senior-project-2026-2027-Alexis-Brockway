@@ -526,6 +526,24 @@ it before believing a pause, and note that the failed run's own log can be empty
 access token (`sbp_…`, account-scoped, revoke after). `--use-api` bundles server-side, so
 no Docker. The function's `verify_jwt` comes from `config.toml`'s `[functions.<name>]`
 block; leave it on for anything that asks Postgres who is calling.
+**Proved Dec 7, 2026** (first time this repo used it): `send-letters` deployed in one
+command from `app/`, no `db:link`, no Docker, no dashboard. Token passed as
+`SUPABASE_ACCESS_TOKEN` on the command line so it never touches a file; the CLI has no
+stored login, so without one it just fails.
+
+**An undeployed function hides behind "Failed to send a request to the Edge Function."**
+That is `FunctionsFetchError`, and it means `fetch` *itself* rejected — there is no
+response, so there is no status for the app to read and explain. Cause on Dec 7: the
+function did not exist. Supabase's gateway answered the CORS **preflight** (`OPTIONS`) with
+`404` and, crucially, an `access-control-allow-headers` list *without* `content-type`, so
+the browser refused to send the real request and the call died client-side. The POST from
+`curl` in the same minute answered a perfectly readable `{"code":"NOT_FOUND","message":
+"Requested function was not found"}`, which is what made the diagnosis certain: if the app
+had seen any response at all it would have shown its own "not switched on yet" text.
+Diagnose in this order: `curl -X POST` the function URL (readable 404 = not deployed),
+then the `OPTIONS` preflight (200 with `content-type` allowed = the browser path is open),
+then check `secrets list` for the keys the function reads. `describeInvokeError()` in
+`lib/emailOutbox.ts` now names the likely cause for the no-response shape.
 
 **Hosting is GitHub Pages under the existing Jekyll site**, at `/app/` — not the site
 root, which would break the existing proposal link. Consequences that bite: Vite needs
