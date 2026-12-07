@@ -1,0 +1,11 @@
+# Not code: prose is written for humans and reviewed by hand.
+*.md
+
+# Generated, vendored, or owned by another tool.
+dist
+node_modules
+package-lock.json
+supabase
+.playwright
+test-results
+playwright-report
