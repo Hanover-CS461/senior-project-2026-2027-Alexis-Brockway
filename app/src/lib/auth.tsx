@@ -60,11 +60,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(nextSession)
-      setLoading(false)
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-    })
+    const { data: sub } = supabase.auth.onAuthStateChange(
+      (event, nextSession) => {
+        setSession(nextSession)
+        setLoading(false)
+        if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      },
+    )
 
     return () => sub.subscription.unsubscribe()
   }, [])

@@ -141,7 +141,9 @@ describe('membersCsv', () => {
     ])
 
     expect(csv.split('\r\n')[0]).toBe('Name,Email,Role,Staffs,Active,Joined')
-    expect(csv).toContain('kennings.reader@example.com,reader,"Fiction, Poetry",yes')
+    expect(csv).toContain(
+      'kennings.reader@example.com,reader,"Fiction, Poetry",yes',
+    )
   })
 
   it('leaves the staffs cell empty for general staff', () => {

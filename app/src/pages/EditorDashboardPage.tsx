@@ -6,8 +6,10 @@ import ExportPanel from '../components/ExportPanel'
 import LetterOutbox from '../components/LetterOutbox'
 import { STATUSES, badgeClass } from '../lib/statuses'
 
+/** "All" plus every workflow status — the filter row above the queue. */
 type Filter = 'All' | string
 
+/** The four tabs. One component, four views, no routing. */
 type View = 'queue' | 'letters' | 'staff' | 'export'
 
 const statuses: Filter[] = ['All', ...STATUSES.map((s) => s.value)]
@@ -22,6 +24,20 @@ interface QueueItem {
   created_at: string
 }
 
+/**
+ * The editor's front door: every submission the club owns, with the author's
+ * name attached, plus the three tools an editor needs — the letter queue, the
+ * staff list, and CSV export.
+ *
+ * All four live behind tabs rather than separate routes because this is the
+ * page an editor keeps open during a reading period; moving between the queue
+ * and the letters should not cost a navigation.
+ *
+ * This is the ONLY screen that shows an author's name beside a manuscript.
+ * It works because editors may read `authors`; a reader opening the same URL
+ * gets a 403 from RLS, which is what makes blind review structural rather than
+ * a matter of which links the nav happens to render.
+ */
 function EditorDashboardPage() {
   const [view, setView] = useState<View>('queue')
   const [status, setStatus] = useState<Filter>('All')
@@ -30,10 +46,19 @@ function EditorDashboardPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    // Guards against setting state after the tab is closed or the component
+    // unmounts mid-fetch — React would warn, and the late write could land on
+    // a newer render.
     let cancelled = false
 
     const load = async () => {
       setLoading(true)
+
+      // Two plain queries instead of one embedded select. `authors` is a
+      // separate table precisely so RLS can hide it from readers, and fetching
+      // it on its own line keeps the identity read visible — if this query ever
+      // returns nothing, the queue below still renders, just with "Unknown
+      // author" instead of names.
       const { data: submissions, error } = await supabase
         .from('submissions')
         .select('id, title, genre, status, hanover_student, created_at')
@@ -49,6 +74,8 @@ function EditorDashboardPage() {
         setError(error.message)
         setItems([])
       } else {
+        // Index the names by submission so the merge below is one pass, not a
+        // nested `find` for every row.
         const nameBySubmission = new Map<string, string>()
         for (const a of authors ?? []) {
           nameBySubmission.set(a.submission_id, a.name)
@@ -69,6 +96,8 @@ function EditorDashboardPage() {
     }
   }, [])
 
+  // Filtering happens in the browser, not in a second query: the dashboard
+  // already holds every row, and a status tab should feel instant.
   const filtered =
     status === 'All' ? items : items.filter((s) => s.status === status)
 
@@ -111,6 +140,8 @@ function EditorDashboardPage() {
         </button>
       </div>
 
+      {/* The `view` state is a union type, so adding a fifth tab forces a
+          change here — TypeScript will not let it fall through silently. */}
       {view === 'letters' ? (
         <LetterOutbox />
       ) : view === 'staff' ? (

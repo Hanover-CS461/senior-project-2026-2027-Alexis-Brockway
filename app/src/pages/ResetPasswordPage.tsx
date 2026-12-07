@@ -76,9 +76,9 @@ function ResetPasswordPage() {
         <h1>That link didn't work</h1>
         <p className="lede">{friendlyAuthLinkError(authLinkError)}</p>
         <p className="hint">
-          A reset link is used up the moment it is opened — even if the page that
-          loaded was the wrong one, or the browser never reached the server. Asking
-          again is the only fix.
+          A reset link is used up the moment it is opened — even if the page
+          that loaded was the wrong one, or the browser never reached the
+          server. Asking again is the only fix.
         </p>
         <p className="back-link">
           <Link to="/forgot-password">Send a new reset link</Link>

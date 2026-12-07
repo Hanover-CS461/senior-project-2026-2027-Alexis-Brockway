@@ -47,11 +47,15 @@ describe('signUpSchema', () => {
   // The reason the caps exist: `members.name` is shown in the Staff tab, and a
   // hand-rolled request has no reason to send more than a name.
   it('caps the name at the limit the database also enforces', () => {
-    expect(messages(signUpSchema, { ...good, name: 'a'.repeat(MAX_NAME_LENGTH) }))
-      .toEqual([])
+    expect(
+      messages(signUpSchema, { ...good, name: 'a'.repeat(MAX_NAME_LENGTH) }),
+    ).toEqual([])
 
     expect(
-      messages(signUpSchema, { ...good, name: 'a'.repeat(MAX_NAME_LENGTH + 1) }),
+      messages(signUpSchema, {
+        ...good,
+        name: 'a'.repeat(MAX_NAME_LENGTH + 1),
+      }),
     ).toEqual([`Keep your name under ${MAX_NAME_LENGTH + 1} characters.`])
   })
 

@@ -36,9 +36,9 @@ describe('assigneeState', () => {
   })
 
   it('is still "reading" for a notes-only row with no score', () => {
-    expect(assigneeState({ reader_id: 'u1', score: null, recused: false })).toBe(
-      'reading',
-    )
+    expect(
+      assigneeState({ reader_id: 'u1', score: null, recused: false }),
+    ).toBe('reading')
   })
 })
 

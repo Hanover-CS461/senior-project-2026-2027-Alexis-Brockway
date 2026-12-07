@@ -6,7 +6,11 @@
   --border: #e5e4e7;
   --bg: #fff;
 
-  font: 17px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  font:
+    17px/1.5 system-ui,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -1023,7 +1027,11 @@ p {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fafafa;
-  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font:
+    14px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

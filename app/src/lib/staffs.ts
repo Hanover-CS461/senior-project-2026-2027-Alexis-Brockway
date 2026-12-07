@@ -9,7 +9,10 @@ import { MEMBER_STAFFS, MEMBER_STAFF_SLUGS, staffLabel } from '../data/members'
  */
 
 /** Is this member on the given staff? */
-export function hasStaff(staffs: string[] | null | undefined, slug: string): boolean {
+export function hasStaff(
+  staffs: string[] | null | undefined,
+  slug: string,
+): boolean {
   return (staffs ?? []).includes(slug)
 }
 
@@ -20,7 +23,10 @@ export function hasStaff(staffs: string[] | null | undefined, slug: string): boo
  * so two members with the same teams render identically and the stored value
  * cannot change just because someone toggled twice.
  */
-export function toggleStaff(staffs: string[] | null | undefined, slug: string): string[] {
+export function toggleStaff(
+  staffs: string[] | null | undefined,
+  slug: string,
+): string[] {
   const current = staffs ?? []
   const next = current.includes(slug)
     ? current.filter((s) => s !== slug)

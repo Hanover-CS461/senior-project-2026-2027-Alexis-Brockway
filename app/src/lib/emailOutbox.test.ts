@@ -66,7 +66,9 @@ describe('what a failed send tells the editor', () => {
     invoke.mockResolvedValue({
       data: null,
       error: Object.assign(new Error('forbidden'), {
-        context: answer(403, { error: 'Only an active editor may send letters.' }),
+        context: answer(403, {
+          error: 'Only an active editor may send letters.',
+        }),
       }),
     })
 
@@ -76,7 +78,13 @@ describe('what a failed send tells the editor', () => {
   })
 
   it('returns the queue summary when the function answers', async () => {
-    const payload = { dryRun: true, sent: 0, failed: 0, skipped: 0, letters: [] }
+    const payload = {
+      dryRun: true,
+      sent: 0,
+      failed: 0,
+      skipped: 0,
+      letters: [],
+    }
     invoke.mockResolvedValue({ data: payload, error: null })
 
     const { result, error } = await sendLetters({ dryRun: true })

@@ -12,6 +12,20 @@ interface Submission {
   manuscript_path: string
 }
 
+/**
+ * One manuscript, as a reader sees it: title, genre, a signed link to the file,
+ * and the reader's own note + score.
+ *
+ * The signed URL is the point of the storage design. The file lives in a private
+ * bucket under a generic name (`<uuid>/manuscript.pdf`, never the author's
+ * filename), and `createSignedUrl` mints a one-hour link tied to this reader's
+ * session. There is no author name in the payload to leak, even in a screenshot.
+ *
+ * Saving is an upsert on (submission_id, reader_id): a reader can come back and
+ * change their mind until the piece is decided, and there is exactly one review
+ * row per reader per piece. A recused reader keeps the note but writes a null
+ * score, so the average is computed over voters only.
+ */
 function ReaderSubmissionPage() {
   const { submissionId } = useParams()
   const { member } = useAuth()

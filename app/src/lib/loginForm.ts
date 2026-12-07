@@ -61,7 +61,10 @@ const nameField = z
   .string()
   .trim()
   .min(1, 'Enter your name.')
-  .max(MAX_NAME_LENGTH, `Keep your name under ${MAX_NAME_LENGTH + 1} characters.`)
+  .max(
+    MAX_NAME_LENGTH,
+    `Keep your name under ${MAX_NAME_LENGTH + 1} characters.`,
+  )
 
 /**
  * A password that is being *created*: length, a ceiling, and the complexity the

@@ -43,9 +43,10 @@ function App() {
             so bounce the person to the form once the recovery session exists —
             and also when the link was rejected, so the failure gets explained
             instead of dumping them on the home page. */}
-        {(recovery || authLinkError) && location.pathname !== '/reset-password' && (
-          <Navigate to="/reset-password" replace />
-        )}
+        {(recovery || authLinkError) &&
+          location.pathname !== '/reset-password' && (
+            <Navigate to="/reset-password" replace />
+          )}
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/submit/genre" element={<GenrePage />} />

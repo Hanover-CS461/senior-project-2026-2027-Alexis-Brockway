@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom'
 
+/**
+ * The landing page: three doors, one per kind of person.
+ *
+ * A writer never signs in, so their door leads straight to genre selection. The
+ * other two doors lead to gated pages — `RequireAuth` sends a signed-out visitor
+ * to /login, and an unapproved reader to the "waiting for approval" screen — so
+ * this page can advertise them without checking anything itself.
+ */
 function HomePage() {
   return (
     <div className="home">
@@ -11,7 +19,9 @@ function HomePage() {
       <div className="cards">
         <div className="card">
           <h2>I'm a writer</h2>
-          <p>Submit a story, poem, essay, or visual art and track its status.</p>
+          <p>
+            Submit a story, poem, essay, or visual art and track its status.
+          </p>
           <Link to="/submit/genre" className="btn">
             Submit a manuscript
           </Link>

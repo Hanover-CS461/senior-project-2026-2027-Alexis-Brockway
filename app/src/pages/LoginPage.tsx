@@ -209,8 +209,8 @@ function LoginPage() {
         />
         {mode === 'signup' && (
           <p className="hint">
-            New accounts join as a Reader. A Chief Editor can raise anyone's role
-            from the Staff tab.
+            New accounts join as a Reader. A Chief Editor can raise anyone's
+            role from the Staff tab.
           </p>
         )}
         {error && <p className="error">{error}</p>}

@@ -95,7 +95,9 @@ describe('scrubDocxBytes', () => {
     expect(app).toContain('<Application>Microsoft Office Word</Application>')
 
     // The manuscript itself is untouched — this is a scrub, not a rewrite.
-    expect(strFromU8(entries['word/document.xml'])).toContain('Once upon a time')
+    expect(strFromU8(entries['word/document.xml'])).toContain(
+      'Once upon a time',
+    )
 
     expect(cleared).toContain('dc:creator')
     expect(cleared).toContain('Company')
@@ -114,32 +116,28 @@ describe('scrubPdfBytes', () => {
   // pipeline takes ~25s on a WSL-mounted /mnt/c drive (seconds on a native
   // filesystem). The scrub itself is a few milliseconds — this timeout is about
   // module loading, not work.
-  it(
-    'removes the author and title from the file, not just the API view',
-    async () => {
-      const { PDFDocument } = await import('pdf-lib')
-      const original = await PDFDocument.create()
-      original.setAuthor('Alexis Brockway')
-      original.setTitle('A Story About Rivers')
-      original.setSubject('Workshop draft')
-      original.addPage()
-      const input = await original.save()
+  it('removes the author and title from the file, not just the API view', async () => {
+    const { PDFDocument } = await import('pdf-lib')
+    const original = await PDFDocument.create()
+    original.setAuthor('Alexis Brockway')
+    original.setTitle('A Story About Rivers')
+    original.setSubject('Workshop draft')
+    original.addPage()
+    const input = await original.save()
 
-      const { bytes, cleared } = await scrubPdfBytes(input)
+    const { bytes, cleared } = await scrubPdfBytes(input)
 
-      // The bytes themselves must not carry the name — an API-level check could
-      // pass while the string sat in the file.
-      const raw = Buffer.from(bytes).toString('latin1')
-      expect(raw).not.toContain('Alexis Brockway')
-      expect(raw).not.toContain('A Story About Rivers')
+    // The bytes themselves must not carry the name — an API-level check could
+    // pass while the string sat in the file.
+    const raw = Buffer.from(bytes).toString('latin1')
+    expect(raw).not.toContain('Alexis Brockway')
+    expect(raw).not.toContain('A Story About Rivers')
 
-      const reloaded = await PDFDocument.load(bytes)
-      expect(reloaded.getAuthor() ?? '').toBe('')
-      expect(reloaded.getTitle() ?? '').toBe('')
-      expect(cleared).toContain('author')
-    },
-    120_000,
-  )
+    const reloaded = await PDFDocument.load(bytes)
+    expect(reloaded.getAuthor() ?? '').toBe('')
+    expect(reloaded.getTitle() ?? '').toBe('')
+    expect(cleared).toContain('author')
+  }, 120_000)
 })
 
 describe('scrubFile', () => {
@@ -173,12 +171,16 @@ describe('scrubFile', () => {
 
     expect(result.changed).toBe(true)
     expect(result.file.name).toBe('story.docx')
-    expect(strFromU8(entries['docProps/core.xml'])).not.toContain('Alexis Brockway')
+    expect(strFromU8(entries['docProps/core.xml'])).not.toContain(
+      'Alexis Brockway',
+    )
   })
 
   it('refuses to hand back an unscrubbed file when the format fails to parse', async () => {
     const file = fileFrom(strToU8('not really a zip'), 'broken.docx', '')
 
-    await expect(scrubFile(file)).rejects.toThrow(/couldn’t clean the author metadata/)
+    await expect(scrubFile(file)).rejects.toThrow(
+      /couldn’t clean the author metadata/,
+    )
   })
 })

@@ -81,7 +81,8 @@ test('an image loses its embedded metadata before it is uploaded', async ({
   expect(result.changed).toBe(true)
   expect(result.afterHasSecret, 'the marker is gone from the bytes').toBe(false)
   expect(result.width, 'still a readable 8px image').toBe(8)
-  expect(result.storageName, 'the author filename never reaches the bucket').toBe(
-    'manuscript.jpg',
-  )
+  expect(
+    result.storageName,
+    'the author filename never reaches the bucket',
+  ).toBe('manuscript.jpg')
 })

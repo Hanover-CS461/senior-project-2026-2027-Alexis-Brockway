@@ -16,7 +16,8 @@ function optional(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined
 }
 
-const url = optional(process.env.TEST_SUPABASE_URL) ?? import.meta.env.VITE_SUPABASE_URL
+const url =
+  optional(process.env.TEST_SUPABASE_URL) ?? import.meta.env.VITE_SUPABASE_URL
 const anonKey =
   optional(process.env.TEST_SUPABASE_ANON_KEY) ??
   import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -27,7 +28,12 @@ const chiefEmail = optional(process.env.TEST_CHIEF_EMAIL)
 const chiefPassword = optional(process.env.TEST_CHIEF_PASSWORD)
 
 const hasCreds = Boolean(
-  url && anonKey && readerEmail && readerPassword && chiefEmail && chiefPassword,
+  url &&
+    anonKey &&
+    readerEmail &&
+    readerPassword &&
+    chiefEmail &&
+    chiefPassword,
 )
 const suite = hasCreds ? describe : describe.skip
 
@@ -71,7 +77,9 @@ suite('RLS boundary: authenticated staff (read-only)', () => {
 
     expect(await rpc('is_editor', token).then((r) => r.json())).toBe(false)
 
-    const authors = await rest('authors?select=name', token).then((r) => r.json())
+    const authors = await rest('authors?select=name', token).then((r) =>
+      r.json(),
+    )
     expect(authors).toEqual([])
   })
 

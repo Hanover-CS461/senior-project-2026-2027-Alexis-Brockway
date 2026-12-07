@@ -123,7 +123,9 @@ test.describe('authenticated roles', () => {
     await expect(
       page.getByRole('heading', { name: "Who's on each staff" }),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Fiction' }).first()).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Fiction' }).first(),
+    ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Photography & Visual Art' }).first(),
     ).toBeVisible()
@@ -227,7 +229,9 @@ test.describe('authenticated roles', () => {
     expect(download.suggestedFilename()).toMatch(
       /^kennings-submissions-\d{4}-\d{2}-\d{2}\.csv$/,
     )
-    await expect(page.getByText(/Downloaded kennings-submissions-/)).toBeVisible()
+    await expect(
+      page.getByText(/Downloaded kennings-submissions-/),
+    ).toBeVisible()
   })
 
   test('a signed-in member is told to sign out before submitting', async ({

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { describeLetter, isQueued, kindLabel, type OutboxRow } from '../lib/outbox'
+import {
+  describeLetter,
+  isQueued,
+  kindLabel,
+  type OutboxRow,
+} from '../lib/outbox'
 import {
   cancelLetter,
   loadQueue,

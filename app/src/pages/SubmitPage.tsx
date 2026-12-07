@@ -224,13 +224,23 @@ function SubmitPage() {
       <form className="form" onSubmit={handleSubmit(onSubmit)}>
         <label>
           Title
-          <input type="text" placeholder="Title of the piece" {...register('title')} />
-          {errors.title && <span className="error">{errors.title.message}</span>}
+          <input
+            type="text"
+            placeholder="Title of the piece"
+            {...register('title')}
+          />
+          {errors.title && (
+            <span className="error">{errors.title.message}</span>
+          )}
         </label>
 
         <label>
           Your name
-          <input type="text" placeholder="Author name" {...register('authorName')} />
+          <input
+            type="text"
+            placeholder="Author name"
+            {...register('authorName')}
+          />
           {errors.authorName && (
             <span className="error">{errors.authorName.message}</span>
           )}
@@ -261,8 +271,8 @@ function SubmitPage() {
         </label>
 
         <label className="checkbox">
-          <input type="checkbox" {...register('hanoverStudent')} />
-          I am or have been a Hanover student
+          <input type="checkbox" {...register('hanoverStudent')} />I am or have
+          been a Hanover student
         </label>
 
         <label>

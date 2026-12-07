@@ -91,9 +91,14 @@ function blankElements(
 
   for (const tag of tags) {
     const before = next
-    const withContent = new RegExp(`<${tag}(\\s[^>]*)?>[\\s\\S]*?</${tag}>`, 'g')
+    const withContent = new RegExp(
+      `<${tag}(\\s[^>]*)?>[\\s\\S]*?</${tag}>`,
+      'g',
+    )
     const selfClosing = new RegExp(`<${tag}(\\s[^>]*)?/>`, 'g')
-    next = next.replace(withContent, `<${tag}/>`).replace(selfClosing, `<${tag}/>`)
+    next = next
+      .replace(withContent, `<${tag}/>`)
+      .replace(selfClosing, `<${tag}/>`)
     if (next !== before) cleared.push(tag)
   }
 
@@ -251,7 +256,9 @@ export async function scrubFile(file: File): Promise<ScrubResult> {
     if (strategy === 'docx') {
       const result = scrubDocxBytes(bytes)
       return {
-        file: new File([ownedBytes(result.bytes)], file.name, { type: DOCX_MIME }),
+        file: new File([ownedBytes(result.bytes)], file.name, {
+          type: DOCX_MIME,
+        }),
         strategy,
         changed: result.cleared.length > 0,
         cleared: result.cleared,

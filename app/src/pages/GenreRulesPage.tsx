@@ -1,6 +1,13 @@
 import { Link, useParams, Navigate } from 'react-router-dom'
 import { getGenre, generalRequirements } from '../data/genres'
 
+/**
+ * Step 2: the genre's rules, before the writer fills anything in.
+ *
+ * Nothing here is validated — the rules are prose for a human. The slug in the
+ * URL is the only input, and an unknown one bounces back to the genre list
+ * rather than rendering a half-empty page.
+ */
 function GenreRulesPage() {
   const { genreSlug } = useParams()
   const genre = genreSlug ? getGenre(genreSlug) : undefined

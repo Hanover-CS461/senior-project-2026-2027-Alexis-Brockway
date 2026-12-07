@@ -28,7 +28,11 @@ const FORBIDDEN = [
 
 describe('the three letters', () => {
   it('writes one letter per kind, and nothing for Hold', () => {
-    expect([...LETTER_KINDS].sort()).toEqual(['accepted', 'received', 'rejected'])
+    expect([...LETTER_KINDS].sort()).toEqual([
+      'accepted',
+      'received',
+      'rejected',
+    ])
     expect(isLetterKind('hold')).toBe(false)
     expect(isLetterKind('accepted')).toBe(true)
   })

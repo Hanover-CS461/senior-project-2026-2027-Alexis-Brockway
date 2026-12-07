@@ -67,8 +67,8 @@ function ForgotPasswordPage() {
             — the club's mail comes from Supabase's shared sender.
           </p>
           <p className="hint">
-            The link brings you back to <code>{emailLinkTarget()}</code>. Open it
-            in any browser, on any device — it is not tied to this one.
+            The link brings you back to <code>{emailLinkTarget()}</code>. Open
+            it in any browser, on any device — it is not tied to this one.
           </p>
           <p className="hint">
             Older reset emails in your inbox point somewhere else; they are used
@@ -93,8 +93,8 @@ function ForgotPasswordPage() {
           </label>
           {error && <p className="error">{error}</p>}
           <p className="hint">
-            The link will bring you back to <code>{emailLinkTarget()}</code>.
-            {' '}Links are single-use and last an hour.
+            The link will bring you back to <code>{emailLinkTarget()}</code>.{' '}
+            Links are single-use and last an hour.
           </p>
           <button type="submit" className="btn" disabled={busy}>
             {busy ? 'Sending…' : 'Send reset link'}

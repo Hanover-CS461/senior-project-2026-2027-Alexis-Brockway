@@ -72,7 +72,9 @@ function ExportPanel() {
           supabase
             .from('authors')
             .select('submission_id, name, email, mailing_address, bio'),
-          supabase.from('ratings').select('submission_id, score, notes, recused'),
+          supabase
+            .from('ratings')
+            .select('submission_id, score, notes, recused'),
         ])
 
         const failure = subs.error ?? authors.error ?? ratings.error
@@ -97,7 +99,9 @@ function ExportPanel() {
       async () => {
         const [subs, ratings] = await Promise.all([
           supabase.from('submissions').select('id, title'),
-          supabase.from('ratings').select('submission_id, score, notes, recused'),
+          supabase
+            .from('ratings')
+            .select('submission_id, score, notes, recused'),
         ])
 
         const failure = subs.error ?? ratings.error
@@ -105,7 +109,10 @@ function ExportPanel() {
 
         const rows = (ratings.data ?? []) as ExportRating[]
         return {
-          csv: ratingsCsv((subs.data ?? []) as { id: string; title: string }[], rows),
+          csv: ratingsCsv(
+            (subs.data ?? []) as { id: string; title: string }[],
+            rows,
+          ),
           rows: rows.length,
         }
       },

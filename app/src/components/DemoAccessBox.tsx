@@ -17,8 +17,8 @@ function DemoAccessBox({ onPick, disabled }: Props) {
     <div className="demo-box">
       <h2>Demo access</h2>
       <p className="hint">
-        Throwaway accounts on sample data — every submission, author and manuscript
-        in it is fictional. Sign in as either one to look around.
+        Throwaway accounts on sample data — every submission, author and
+        manuscript in it is fictional. Sign in as either one to look around.
       </p>
       <ul className="demo-list">
         {DEMO_ACCOUNTS.map((account) => (

@@ -61,6 +61,22 @@ interface RatingRow {
   created_at: string
 }
 
+/**
+ * One submission, seen in full by an editor: author identity, the manuscript,
+ * every reader's note and score, the decision buttons, and the letters owed.
+ *
+ * Three rules shape this page, and all three are enforced by Postgres rather
+ * than by the UI:
+ *
+ *   - A decision is an act. `status` and `decided_at` must change together
+ *     (submissions_decided_at_matches_status), and the buttons sit behind a
+ *     confirm — a `<select>` is not safe for something that cannot be undone.
+ *   - Deciding is not sending. Accept/Reject queue a letter in `email_outbox`;
+ *     Hold queues nothing. Sending is a separate, deliberate press, which is
+ *     what lets an undo withdraw a letter before it goes out.
+ *   - Assignments are chief-only. Anyone with an editor role can read and
+ *     decide, but only a Chief Editor may hand a piece to a reader.
+ */
 function EditorSubmissionPage() {
   const { submissionId } = useParams()
   const { member: currentMember, session } = useAuth()
@@ -353,10 +369,7 @@ function EditorSubmissionPage() {
   const unassign = async (id: string) => {
     setReadingBusy(true)
     setReadingError(null)
-    const { error } = await supabase
-      .from('assignments')
-      .delete()
-      .eq('id', id)
+    const { error } = await supabase.from('assignments').delete().eq('id', id)
     setReadingBusy(false)
     if (error) {
       setReadingError(error.message)
@@ -427,7 +440,11 @@ function EditorSubmissionPage() {
                 decided {new Date(decidedAt).toLocaleDateString()}
               </span>
             )}
-            <button type="button" className="btn btn-quiet" onClick={undoDecision}>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={undoDecision}
+            >
               Undo decision
             </button>
           </div>
@@ -682,8 +699,7 @@ function EditorSubmissionPage() {
                 .filter((r) => r.notes.trim() !== '')
                 .map((r, i) => (
                   <li key={i}>
-                    {r.recused ? 'Recused reader' : 'Reader'} note:{' '}
-                    {r.notes}{' '}
+                    {r.recused ? 'Recused reader' : 'Reader'} note: {r.notes}{' '}
                     <span className="hint">
                       {new Date(r.created_at).toLocaleDateString()}
                     </span>

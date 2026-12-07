@@ -13,6 +13,22 @@ interface QueueItem {
   created_at: string
 }
 
+/**
+ * The reader's queue — the blind side of the app.
+ *
+ * Two things this page deliberately does NOT do:
+ *
+ *   - It never reads `authors`. Readers have no policy on that table, so even
+ *     the query below would be refused; the select lists columns instead of
+ *     filtering them, which means the omission is visible in one place.
+ *   - It never shows a decision. `readerStatus()` collapses Accepted / Hold /
+ *     Rejected into "With editors", because how a piece was decided is an
+ *     editorial matter and the author hears it in a letter, not here.
+ *
+ * The page is split into "assigned to you" and everything else. That split is a
+ * highlight, not a fence (decision 22): an assignment says who should read
+ * something, not who is allowed to.
+ */
 function ReaderQueuePage() {
   const { member } = useAuth()
   const [items, setItems] = useState<QueueItem[]>([])
@@ -74,10 +90,15 @@ function ReaderQueuePage() {
     }
   }, [member])
 
+  // `splitReaderQueue` (lib/assignments.ts) does the partitioning and is tested
+  // on its own, so this page stays a renderer. `toRead` counts both halves —
+  // the tab badge must match what the list actually shows.
   const { assigned, rest } = splitReaderQueue(items, assignedIds, scored)
   const done = items.filter((s) => scored.has(s.id))
   const toRead = assigned.length + rest.length
 
+  // One card, used by all three lists below (assigned, the rest, and scored).
+  // `readerStatus` is what keeps a decision from leaking into the badge.
   const card = (s: QueueItem) => {
     const shown = readerStatus(s.status)
     return (
