@@ -52,12 +52,15 @@ post-course list in §13.
 landing, pending-reader approval, reader queue + detail page + ratings/notes/recusal,
 editor dashboard with the six-status decision workflow, Member Manager (roles,
 activate/deactivate, genre staffs, audit trail), reading assignments with staff fan-out,
-CSV export, password recovery, demo access behind a build-time switch, and the **letter
+CSV export, password recovery, demo access behind a build-time switch (**off in the live
+build since Dec 7** — the sign-in page publishes no logins, though the two accounts still
+exist), and the **letter
 outbox** — the queue, the Letters panel and the Letters tab are live, and since **Dec 7**
 `send-letters` is **deployed and gated** (a non-editor's token gets the database's 403; a
-`dryRun` renders all five queued letters and writes nothing). What is missing is the Resend
-key, so a real Send answers a clear `503` instead of mailing anyone. The layout holds at
-phone width.
+`dryRun` renders all five queued letters and writes nothing). Both secrets are set
+(`RESEND_API_KEY`, `FROM_EMAIL=onboarding@resend.dev`) and one letter has been delivered to
+the account holder's inbox; the five real letters stay `queued` on purpose, because Resend's
+test sender writes only to that address. The layout holds at phone width.
 
 **URLs:** site https://hanover-cs461.github.io/senior-project-2026-2027-Alexis-Brockway/
 (including `/tutorial/`) · app at **`/app/`** under it:
@@ -107,8 +110,11 @@ Send (no key set) answers `503` *"Mail is not configured yet."* Unit suite is no
   through the decision workflow, which is what queued the five `email_outbox` rows. Never
   treat a non-seed row as junk (decision 23). Keep personal addresses out of every doc in
   this repo.
-- **The published demo Chief can read `authors`**, so demo access is a gate before a
-  real reading period, not a cosmetic cleanup (issue #7, phase 2: delete the accounts).
+- **The demo Chief still exists and can read `authors`** — but nothing publishes its
+  password any more: `VITE_DEMO_MODE` is `false` in `app/.env.production` since Dec 7, so
+  the live bundle contains neither address and `/login` shows no demo box. Deleting the
+  accounts outright is #7 phase 2 and is still the gate before real manuscripts; keeping
+  them alive is what lets the local suites sign in.
 - **Auth email delivery is proven once, volume is not.** On Nov 19 a password-reset
   mail reached a real Gmail inbox and its link opened the change-password form on the
   deployed app; routing had already been proven. The sender is still Supabase's
@@ -414,7 +420,10 @@ Repo: `Hanover-CS461/senior-project-2026-2027-Alexis-Brockway`.
   counts, and the read-only-suite problem (creating an assignment is a write, so the
   browser tests assert the panel renders but never press Assign).
 - **#7 — Take the published demo logins out before a real reading period.** *Phase 1
-  shipped Nov 17* (`VITE_DEMO_MODE`, §7). **Phase 2 is the gate:** the demo accounts must
+  shipped Nov 17* (`VITE_DEMO_MODE`, §7); **on Dec 7 the live build was flipped to
+  `VITE_DEMO_MODE=false` at the owner's request**, so `/login` publishes no demo logins and
+  the bundle greps 0 for both addresses (the dev server still shows the box, which is what
+  the local suites use). **Phase 2 is the gate:** the demo accounts must
   be **deleted** — not rotated, because the passwords are in git history.
   `member_audit.target_user_id` is `references auth.users(id)` without `ON DELETE
   CASCADE`, so audit rows naming a demo user must be removed first.
@@ -435,18 +444,22 @@ Repo: `Hanover-CS461/senior-project-2026-2027-Alexis-Brockway`.
   table, an anon INSERT answers `42501`, the test chief reads `[]`, and the deployed
   Letters tab says *Nothing waiting to go out*. The receipt trigger can only be proved by
   a real submission, so a new submission should appear there as `received`.
-  **Deployed Dec 7; only the key is missing now.** `npx supabase functions deploy
+  **Deployed, keyed, and one letter delivered (all Dec 7).** `npx supabase functions deploy
   send-letters --project-ref qsynlsbltpnhzncpqerz --use-api` succeeded with a personal
   access token and no `db:link`/Docker, and it was proved from outside: no token → `401`,
   anon token → `403` *"Only an active editor may send letters."* (the `is_editor()` gate),
-  and the test Chief's `{"dryRun": true}` rendered **5** letters with `sent: 0`. A real
-  Send with no key answers `503` *"Mail is not configured yet."* — so the next act is one
-  command and one key:
-  `npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev
-  --project-ref qsynlsbltpnhzncpqerz`. Also open: the texts are drafts in a CW-major's
-  voice, Resend needs the club's DNS before it can write to anyone but the account holder,
-  and the suites never press Send — a send is a real email, so `dryRun` is how the wording
-  is checked.
+  and the test Chief's `{"dryRun": true}` rendered **5** letters with `sent: 0`. Then
+  `RESEND_API_KEY` + `FROM_EMAIL=onboarding@resend.dev` were set and read back, and one
+  acceptance letter was delivered to the account holder's inbox through Resend, so the
+  sender itself works.
+  **What is left is not code:** Resend's test sender writes **only** to the account holder
+  (`brockwaya27@hanover.edu`), so the five queued letters — addressed to other people —
+  must stay `queued` until `kenningsliteraryjournal.com` is verified in Resend (SPF/DKIM,
+  i.e. the club's DNS). Pressing Send now would get a `403` per letter and burn an
+  `attempts` count. To prove the button meanwhile: submit one throwaway piece with that
+  same address, then **Send now** on it (scoped by `submissionId`). Also open: the texts
+  are drafts in a CW-major's voice, the suites never press Send, and the key pasted into
+  chat should be rotated once the flow is confirmed.
 
   **The Dec 7 failure worth remembering** (full entry: `gotchas.md` §9): the button said
   *"Failed to send a request to the Edge Function"*, which sounds like a network outage and
@@ -628,11 +641,11 @@ needs:
 The class deadline has passed with the app live at the URL in §2. Everything below is
 post-course work, in the order that matters.
 
-1. **Finish the letters (#8 phase 1).** The table, RLS, receipt trigger, panel, tab **and
-   the function** are live and proved; only the key is missing. Set `RESEND_API_KEY` +
-   `FROM_EMAIL` (one command, §8), then put one receipt in your own inbox. The three texts
-   are already approved by `dryRun` (5 letters, Dec 7). Shortest path to a demo where email
-   visibly works.
+1. **Finish the letters (#8 phase 1).** Table, RLS, trigger, panel, tab, function, secrets
+   and one delivered letter are all done (Dec 7). The remaining piece is Resend verifying
+   `kenningsliteraryjournal.com` — the club's DNS — after which the five queued letters can
+   go out for real. Meanwhile prove the button on a throwaway submission whose author is
+   the Resend account holder, and use **Send now** (scoped) rather than the queue-wide Send.
 2. **Delete the demo accounts (#7 phase 2)** — a gate before a real reading period, not a
    cleanup: the published Chief can read `authors` and the passwords are in git history, so
    the accounts must be **deleted**, not rotated. `member_audit.target_user_id` has no

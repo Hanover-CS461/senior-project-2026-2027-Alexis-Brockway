@@ -18,10 +18,10 @@ submit, readers score blind, editors decide.
 - **The code:** the GitHub repository it is served from
 - **The data:** a Supabase project (free tier), which the app talks to directly
 
-Opening the app needs no account, and the sign-in page prints two throwaway
-logins — a **Chief Editor** and a **Reader**. Use them to look around. They are
-deliberate: they buy exactly the access a real reader or editor has, and nothing
-more.
+Opening the app needs no account. The sign-in page used to print two throwaway logins — a
+**Chief Editor** and a **Reader** — for looking around; **those are no longer shown** (since
+Dec 7, 2026), because the journal is moving toward real manuscripts. Create an account
+instead: a new one starts inactive and reads nothing until a Chief Editor approves it.
 
 Here is what the club's readers see — a phone-sized screenshot of the live app,
 signed in as the demo Reader:
@@ -71,24 +71,24 @@ GitHub Action pings it every three days to prevent that.
 
 ## If the demo looks wrong
 
-Because the demo login is public, a visitor can change a decision, wipe a score,
-or demote the demo accounts. Nothing is lost — the seeded pieces are sample data
-(one real submission, "Among Us", is deliberately left alone) — but the app
-starts looking odd. Paste `app/supabase/demo-reset.sql` into the Supabase SQL
-editor and it goes back to how it looked on day one.
+While the two logins were printed on the sign-in page, a visitor could change a decision,
+wipe a score, or demote them; the passwords were also in the code's history. That page no
+longer shows them (Dec 7, 2026), but the accounts still exist, so the undo still applies.
+Nothing is lost — the seeded pieces are sample data (one real submission, "Among Us", is
+deliberately left alone) — but the app can start looking odd. Paste
+`app/supabase/demo-reset.sql` into the Supabase SQL editor and it goes back to how it looked
+on day one.
 
 ## What is not built yet
 
 - **Decision letters.** The six statuses work and are enforced by the database.
   Recording a decision now queues a letter for the writer, and the Letters tab lists
-  the queue and sends it through Resend. The sending function is **deployed** (Dec 7);
-  what is still missing is the **Resend key**, so today a send stops with "Mail is not
-  configured yet". Sending is a separate button on purpose, so an undo can still
-  withdraw a letter that has not gone out. **Hold sends nothing.** Two things are still
-  missing: the three letter texts are templates that should be rewritten in the
-  journal's own voice, and Resend needs the club's DNS (SPF/DKIM) before it can post to
-  anyone but the account holder. Until then, letters can be previewed and sent to your
-  own inbox only.
+  the queue and sends it through Resend. The sending function is **deployed** and the
+  mail key is set (Dec 7); what still holds letters back is the sender: until the
+  journal's own domain is verified with Resend, mail can only go to the person who owns
+  the Resend account. Sending is a separate button on purpose, so an undo can still
+  withdraw a letter that has not gone out. **Hold sends nothing.** The letter texts are
+  also still templates that should be rewritten in the journal's own voice.
 - **Invite codes.** Sign-up is open: anyone who finds the page can create an
   account. An account now starts **inactive**, so it can read nothing until the
   Chief Editor activates it from the Staff tab — that is the approval step, and

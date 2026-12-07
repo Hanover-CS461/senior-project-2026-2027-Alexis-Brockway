@@ -83,11 +83,12 @@ with one exception: **"Among Us" (Poetry), submitted Nov 17, 2026 through the pu
 form, is a real submission with a real author row and currently reads `Accepted`.** Do
 not delete it, and note that `demo-reset.sql` deliberately leaves it alone.
 
-These two accounts are also listed on the sign-in page, so a visitor can look around
-without creating an account. They are throwaway accounts — publishing them costs
-nothing, because the only key in the bundle is the publishable one and RLS decides
-what a role can read. They are the same accounts the authenticated tests use, so
-they must keep their roles.
+These two accounts are **no longer listed on the sign-in page** — since Dec 7, 2026 the
+production build sets `VITE_DEMO_MODE=false`, so `DemoAccessBox` and both addresses are
+absent from the bundle (the dev server still shows the box). A visitor now has to create an
+account, and a new account stays inactive until a Chief Editor approves it. They are still
+the accounts the authenticated tests sign in as, so they must keep their roles and they must
+not be deleted until replacement test accounts exist.
 
 | Account | Email | Password |
 |---|---|---|

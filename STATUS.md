@@ -70,21 +70,47 @@ function's own `403`, and a successful answer. Suite: **150 passed**.
 
 **Deploy recipe that worked** (one line, no `db:link`, no Docker, no dashboard):
 `npx supabase functions deploy send-letters --project-ref qsynlsbltpnhzncpqerz --use-api`
-with a `sbp_…` personal access token in `SUPABASE_ACCESS_TOKEN`. The project's secrets now
-show only the platform's own; **`RESEND_API_KEY` and `FROM_EMAIL` are still unset**, and
-that is the one remaining step before a letter reaches a writer.
+with a `sbp_…` personal access token in `SUPABASE_ACCESS_TOKEN`. **The key pair was then
+set** (`RESEND_API_KEY` + `FROM_EMAIL=onboarding@resend.dev`) and read back; one letter was
+delivered to the account holder's inbox to prove the sender, and the queue itself stayed at
+five `queued` rows with `attempts = 0`.
+
+### The demo logins are off the sign-in page (Dec 7)
+
+Asked for plainly: *"delete it from the sign in page."* No database change was needed —
+the switch already existed for this (decision 18). `app/.env.production` went from
+`VITE_DEMO_MODE=true` to `false`, and the box, its component and both addresses are gone
+from the built bundle rather than hidden behind a flag at runtime.
+
+Proved on the production build, not the dev server: `grep -c` for
+`kennings.chief@example.com`, `kennings.reader@example.com` and even the words
+`Demo access` → **0** in every emitted chunk. The build was then served at its real
+`/app/` path and loaded at 390px: the sign-in form, tabs, Show toggle and
+"Forgot your password?" all render, **no** demo box, **0** horizontal overflow, no failed
+requests.
+
+**What this is not:** the accounts still exist. Their passwords remain in git history, so
+this removes the advertisement, not the credential — deleting the users is still issue #7
+phase 2, and the local suites keep signing in as them (the dev server still shows the box,
+and `E2E_DEMO_ACCESS` follows the dev server). A visitor to the live site now has to create
+an account and wait for a Chief to activate it, which is the intended behaviour for real
+manuscripts.
 
 ### What is left on letters, exactly
 
-One command, once a Resend key exists:
+The secrets are set, so the app can send. What is still true:
 
-```bash
-npx supabase secrets set RESEND_API_KEY=re_… FROM_EMAIL=onboarding@resend.dev \
-  --project-ref qsynlsbltpnhzncpqerz
-```
+- `onboarding@resend.dev` delivers **only to the address that owns the Resend account**
+  (`brockwaya27@hanover.edu`) until the club's DNS carries SPF/DKIM. That is why the five
+  queued letters stay queued: four are addressed to other people, and a send would get a
+  `403` from Resend for each, burning an `attempts` count on a real letter.
+- The whole chain (form → receipt trigger → queue → function → Resend → inbox) is proved on
+  a throwaway submission made with the owner's own address, then **Send now** on that one
+  submission — that button is scoped by `submissionId`, so the four real letters are safe.
+- The key was pasted into a chat transcript while testing, so rotating it once the flow is
+  confirmed is cheap insurance: revoke it in Resend, make a new one, re-run the command
+  above.
 
-Then press **Send** and check your own inbox — `onboarding@resend.dev` can only deliver to
-the address that owns the Resend account until the club's DNS carries SPF/DKIM records.
 Letters to writers stay blocked on the club, not the code.
 
 ---
@@ -488,22 +514,20 @@ the 101-character name and 262-character email probes now answer `23514` naming
 first text-limits paste had silently not landed, and only the probe caught it — see
 `AGENTS.md` §8.
 
-What is left is **letters' sending half**, and since Dec 7 it is **one credential and one
-command** (the deploy is done and proved):
-
-1. a Resend `re_…` key (free account, "Sending access" — no DNS needed for the test
-   sender, which can only mail your own address).
-
-Then `secrets set RESEND_API_KEY=… FROM_EMAIL=onboarding@resend.dev --project-ref …` and one
-real receipt to your own inbox. The `dryRun` wording check already passed (5 letters, Dec 7).
+The letters' sending half is **done as far as the code can go** (Dec 7): function deployed,
+both secrets set and read back, one letter delivered to the owner's inbox, and the four
+real letters deliberately left `queued` because Resend's test sender will only write to the
+account holder. What is left is the club's DNS — verifying `kenningsliteraryjournal.com` in
+Resend — plus two small chores: rotate the Resend key that was pasted into a chat while
+testing, and (optional) prove the **Send now** button on one throwaway submission.
 Details in `AGENTS.md` §8 #8.
 
 ### Open issues, in the order I would defend
 
 | Order | Issue | Why here |
 |---|---|---|
-| 1 | **#8 phase 1** — set the Resend key | The function is deployed and gated (Dec 7); the texts are approved by `dryRun`; only the key is missing |
-| 2 | **#7 phase 2** — delete the published demo logins | **A gate, not a date:** no published credential may exist when the first real manuscript arrives. The switch (phase 1) is done; the accounts still exist |
+| 1 | **#8 phase 1** — host the letters on a real domain | Function deployed and gated, secrets set, one letter delivered (Dec 7). What remains is Resend verifying `kenningsliteraryjournal.com`, which is the club's DNS |
+| 2 | **#7 phase 2** — delete the demo accounts | The login page no longer publishes them (Dec 7), but the passwords are still in git history and the Chief can still read `authors`, so the accounts themselves are still the gate |
 | 3 | **#8 phase 0** — Resend as Supabase Auth's SMTP | Blocked on the club's DNS; turns "a reset mail arrived once" into "mail survives a reading period" |
 | 4 | **#6 remainder** — reading weeks and workload counts | Phase 1 (assignments) is built and live; weeks are a scheduling feature, not a security one; the decided model is recorded in `AGENTS.md` §9 #22 |
 
@@ -533,8 +557,9 @@ Details in `AGENTS.md` §8 #8.
 ## The four things to remember
 
 1. **No published credential after go-live.** The demo Chief Editor can read
-   `authors`, so a live period with the demo box on hands any visitor every
-   writer's name and email. That is why #7 is a gate.
+   `authors`, and its password is in git history even though the sign-in page stopped
+   printing it on Dec 7. That is why deleting the accounts (#7 phase 2) is still a gate,
+   not a tidy-up.
 2. **The security story is the database, not the UI.** Anything that moves author
    identity into `submissions`, or gives readers a policy on `authors`, breaks the
    whole point of the project.

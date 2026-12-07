@@ -19,7 +19,9 @@
 //   npm run build
 //   grep -c 'kennings.chief@example.com' dist/assets/*.js    # must print 0
 //
-// `.env.production` sets it to true for the graded demo build.
+// `.env.production` sets it to FALSE: since Dec 7, 2026 the live sign-in page
+// publishes no demo logins. The dev server still defaults to on, and the two
+// accounts still exist (removing them entirely is issue #7 phase 2).
 export const DEMO_ACCESS_ENABLED =
   import.meta.env.VITE_DEMO_MODE === 'true' ||
   (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== 'false')
