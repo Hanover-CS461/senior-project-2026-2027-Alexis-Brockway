@@ -142,6 +142,7 @@ proved. `STATUS.md` keeps the live list with owners.
 | `npm run dev` | Vite dev server (add `-- --host 0.0.0.0` so a Windows browser can reach WSL) |
 | `npm run build` | `tsc -b && vite build` (a production build **fails** without `VITE_DEMO_MODE`) |
 | `npm run lint` | `oxlint` (warnings only right now; must stay exit-0) |
+| `npm run format` / `format:check` | Prettier; `format:check` is what CI runs (exit-1 on drift) |
 | `npm test` | Vitest: unit + live anon-RLS tests. Takes ~40s, dominated by `scrub.test.ts` importing `pdf-lib` through Vite on `/mnt/c` |
 | `npm run test:watch` | Vitest watch mode |
 | `npm run test:e2e` | Playwright (starts/reuses the dev server on :5173) |
@@ -209,6 +210,7 @@ proved. `STATUS.md` keeps the live list with owners.
 | Path | Status | Contents |
 |---|---|---|
 | `AGENTS.md` | **Current** | This file |
+| `README.md` | **Current** | The repo front door for a human or a grader: what it is, live URLs, how to build, what is left |
 | `STATUS.md` | **Current** | Dated one-page human summary |
 | `agent-docs/` | **Current** | `gotchas.md`, `history.md`, `decisions.md` — the long tail of this file |
 | `app/` | **The app** | React + Vite + TS submission manager |
@@ -224,6 +226,9 @@ proved. `STATUS.md` keeps the live list with owners.
 | `app/supabase/functions/` | **Current** | `send-letters/` — the only code that holds the Resend key: drains `email_outbox`, `dryRun` previews the text. Setup in its `README.md`. Upload routing still planned |
 | `docs/` | **Live site** | Jekyll site deployed to GitHub Pages; `index.md` links the app at `/app/` |
 | `scripts/acceptance.sh` | Current | The deadline check in one command: suites, live URLs, auth probes, keep-alive, one verdict (read-only) |
+| `.github/workflows/ci.yml` | Current | Every push/PR: `npm ci` → format check → lint → production build → unit suite → asserts the demo logins are absent from `dist/`. Does **not** run Playwright (see the comment at the top of the file) |
+| `.github/workflows/jekyll-gh-pages.yml` | Current | Deploys `docs/` + the built app to Pages on `main` |
+| `.github/workflows/keep-alive.yml` | Current | Pings the Supabase REST API every 3 days so the free tier never pauses |
 | `docs/handoff.md` | Live | One page for the club: what they inherit, the pause ritual, the reset lever |
 | `docs/404.html` | Current | Pages fallback: bounces `/app/*` deep links back into the SPA |
 | `brainstorm.md`, `features.md`, `proposal*.md` | Historical | Original idea material (old stack; kept, not authoritative) |
@@ -241,8 +246,9 @@ proved. `STATUS.md` keeps the live list with owners.
 | Supabase RLS | Blind-review enforcement | readers have NO policy on `authors` |
 | Supabase Edge Function | The only server-side code | upload routing / email (planned) |
 | Resend | Transactional email | auth mail, decision letters (planned) |
-| Vitest + Playwright | Testing | green locally, anon half in CI |
+| Vitest + Playwright | Testing | Vitest in CI; Playwright locally only (needs a dev server + browsers) |
 | fflate + pdf-lib | Scrubbing metadata out of uploads | `pdf-lib` is a lazy ~176 kB chunk, fetched only for a PDF |
+| Prettier | Formatting | `.prettierrc.json`: no semicolons, single quotes, 80 columns — `format:check` gates CI |
 | oxlint | Linting | `npm run lint` |
 | GitHub Pages | Hosting | free, no new accounts; app at `/app/`, **not** the site root |
 
